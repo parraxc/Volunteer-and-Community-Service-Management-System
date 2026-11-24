@@ -1,13 +1,13 @@
--- ===== volunteer_DB/01_tables/tables.sql =====
+CREATE TABLE Role (
+    RoleName VARCHAR(20) PRIMARY KEY,
+);
 
 CREATE TABLE StaffMember (
     StaffID INT AUTO_INCREMENT PRIMARY KEY,
     StaffName VARCHAR(100) NOT NULL,
     StaffRole VARCHAR(20) NOT NULL,
-    DbUsername VARCHAR(32) NOT NULL UNIQUE,
-    CONSTRAINT chk_staff_role
-        CHECK (StaffRole IN ('Manager', 'Event Coordinator', 'Staff Member'))
-
+    DbUsername VARCHAR(32) COLLATE utf8mb4_bin NOT NULL UNIQUE,
+    FOREIGN KEY (StaffRole) REFERENCES Role (RoleName)
 );
 
 CREATE TABLE Event (
@@ -35,36 +35,53 @@ CREATE TABLE Shift(
 CREATE TABLE Volunteer(
     VolunteerID INT AUTO_INCREMENT PRIMARY KEY,
     VolunteerName VARCHAR(100) NOT NULL,
-    VolunteerPhoneNumber VARCHAR(20) NOT NULL,
+    VolunteerPhoneNumber VARCHAR(25) NOT NULL,
     VolunteerEmail VARCHAR(100) NOT NULL,
     BackgroundCheck BOOLEAN NOT NULL DEFAULT FALSE
+);
+
+CREATE TABLE AssignmentStatus (
+    StatusName VARCHAR(40) PRIMARY KEY,
+    HoldSeat BOOLEAN NOT NULL,
+    IsInitial BOOLEAN NOT NULL,
+    ExpectsCheckIn BOOLEAN NOT NULL,
+    ExpectsCheckOut BOOLEAN NOT NULL,
+    RequiresFullShift BOOLEAN NOT NULL,
+    SetByEvent ENUM('CHECK_IN','CHECK_OUT') NULL UNIQUE,
+
+    CONSTRAINT chk_status_action CHECK(
+        SetByEvent IS NULL
+        OR (SetByEvent = 'CHECK_IN'  AND ExpectsCheckIn = TRUE AND ExpectsCheckOut = FALSE)
+        OR (SetByEvent = 'CHECK_OUT' AND ExpectsCheckIn = TRUE AND ExpectsCheckOut = TRUE)
+    )
+);
+
+CREATE TABLE AssignmentTransition(
+    FromStatus VARCHAR(40) NOT NULL,
+    ToStatus VARCHAR(40) NOT NULL,
+    RoleID VARCHAR(20) NOT NULL,
+
+    PRIMARY KEY(FromStatus, ToStatus, RoleName),
+    FOREIGN KEY (FromStatus) REFERENCES AssignmentStatus(StatusName),
+    FOREIGN KEY (ToStatus) REFERENCES AssignmentStatus(StatusName),
+    FOREIGN KEY (RoleID) REFERENCES Role(RoleName)
 );
 
 CREATE TABLE VolunteerShift(
     VolunteerID INT NOT NULL,
     ShiftID INT NOT NULL,
-    Status VARCHAR(40) NOT NULL DEFAULT 'Scheduled',
+    StatusName VARCHAR(40) NOT NULL DEFAULT 'Scheduled',
     CheckInTime DATETIME NULL,
     CheckOutTime DATETIME NULL,
-    HoursApproved BOOLEAN DEFAULT FALSE,
     ApprovedBy INT NULL,
     ApprovedAt DATETIME NULL,
     PRIMARY KEY (VolunteerID, ShiftID),
     FOREIGN KEY (VolunteerID) REFERENCES Volunteer(VolunteerID),
     FOREIGN KEY (ShiftID) REFERENCES Shift(ShiftID),
     FOREIGN KEY (ApprovedBy) REFERENCES StaffMember(StaffID),
-
-    CONSTRAINT chk_vshift_status CHECK  
-        (Status IN ('Scheduled', 'In-Progress', 'Completed', 'No-Show', 'Cancelled')),
-    
-    CONSTRAINT chk_vshift_status_time CHECK (
-        (Status IN ('Scheduled','No-Show','Cancelled') AND CheckInTime IS NULL AND CheckOutTime IS NULL)
-        OR (Status = 'In-Progress' AND CheckInTime IS NOT NULL AND CheckOutTime IS NULL)
-        OR (Status = 'Completed' AND CheckInTime IS NOT NULL AND CheckOutTime IS NOT NULL)
-    ),
+    FOREIGN KEY (Status) REFERENCES AssignmentStatus (StatusName),
 
     CONSTRAINT chk_vshift_checkout CHECK (CheckOutTime > CheckInTime),
-
     CONSTRAINT chk_vshift_approval CHECK
     ((ApprovedBy IS NULL AND ApprovedAt IS NULL)
         OR (ApprovedBy IS NOT NULL AND ApprovedAt IS NOT NULL AND Status = 'Completed')) 
@@ -73,15 +90,11 @@ CREATE TABLE VolunteerShift(
 CREATE TABLE VolunteerHours(
     VolunteerID INT NOT NULL,
     ShiftID INT NOT NULL,
-    HoursWorked DECIMAL(5,2) NOT NULL,
-
+    HoursWorked DECIMAL(8,2) NOT NULL,
     PRIMARY KEY (VolunteerID, ShiftID),
-    FOREIGN KEY (VolunteerID) REFERENCES Volunteer(VolunteerID),
-    FOREIGN KEY (ShiftID) REFERENCES Shift(ShiftID),
     CONSTRAINT fk_hours_assignment FOREIGN KEY (VolunteerID, ShiftID)
         REFERENCES VolunteerShift (VolunteerID, ShiftID),
     CONSTRAINT chk_vhours CHECK (HoursWorked > 0)
-
 );
 
 CREATE TABLE Skill(

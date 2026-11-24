@@ -1,4 +1,3 @@
--- FR-19 / BR-33: do not invalidate an event's coordinator by editing the staff role.
 DELIMITER $$
 CREATE TRIGGER staffmember_before_update
 BEFORE UPDATE ON StaffMember

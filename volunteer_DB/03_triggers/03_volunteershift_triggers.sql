@@ -4,65 +4,6 @@ CREATE TRIGGER volunteershift_before_insert
 BEFORE INSERT ON VolunteerShift
 FOR EACH ROW
 BEGIN
-
-    DECLARE is_verf BOOLEAN;
-    DECLARE cap INT;
-    DECLARE startTime DATETIME;
-    DECLARE endTime DATETIME;
-    DECLARE currentassignments INT DEFAULT 0;
-    DECLARE overlapping INT DEFAULT 0;
-
-    IF NEW.Status <> 'Scheduled' THEN
-        SIGNAL SQLSTATE '45000'
-        SET MESSAGE_TEXT = 'New assignments must have status Scheduled';
-    END IF;
-
-    SELECT BackgroundCheck INTO is_verf
-    FROM Volunteer
-    WHERE VolunteerID = NEW.VolunteerID;
-
-     IF (is_verf IS NOT TRUE) THEN
-        SIGNAL SQLSTATE '45500'
-        SET MESSAGE_TEXT = "Volunteer's background check is false";
-    END IF;
-
-    SELECT Capacity,StartDateTime,EndDateTime
-    INTO cap,startTime,endTime
-    FROM Shift
-    WHERE ShiftID = NEW.ShiftID
-    FOR UPDATE;
-
-
-    SELECT COUNT(*) INTO currentassignments
-    FROM VolunteerShift
-    WHERE ShiftID = NEW.ShiftID
-    AND Status <> 'Cancelled';
-
-    IF (currentassignments >= cap) THEN
-        SIGNAL SQLSTATE '45000'
-        SET MESSAGE_TEXT = 'Shift is at capacity';
-    END IF;
-
-    SELECT COUNT(*) INTO overlapping
-    FROM Shift s
-    INNER JOIN VolunteerShift vs ON vs.ShiftID = s.ShiftID
-    WHERE vs.VolunteerID = NEW.VolunteerID
-        AND vs.status <> 'Cancelled'
-        AND s.StartDateTime < endTime
-        AND s.EndDateTime > startTime;
-
-    IF (overlapping > 0) THEN
-        SIGNAL SQLSTATE '45500'
-        SET MESSAGE_TEXT = "Shift overlaps with another shift.";
-    END IF;
-
-END $$
-
-CREATE TRIGGER volunteershift_before_update
-BEFORE UPDATE ON VolunteerShift
-FOR EACH ROW
-BEGIN
-
     DECLARE is_verf BOOLEAN;
     DECLARE cap INT;
     DECLARE startTime DATETIME;
@@ -70,45 +11,182 @@ BEGIN
     DECLARE eventDate DATE;
     DECLARE currentassignments INT DEFAULT 0;
     DECLARE overlapping INT DEFAULT 0;
-    DECLARE derived VARCHAR(12);
+    DECLARE initial BOOLEAN;
+    DECLARE holdseat BOOLEAN;
+    DECLARE expectscheckin BOOLEAN;
+    DECLARE expectscheckout BOOLEAN;
+    DECLARE needsfull BOOLEAN;
 
-    IF (OLD.ApprovedAt IS NOT NULL) THEN
-        SIGNAL SQLSTATE '45500'
-        SET MESSAGE_TEXT = "Can't change volunteershift after hours are approved.";
+    SELECT IsInitial,HoldSeat,ExpectsCheckIn,ExpectsCheckOut
+    INTO initial,holdseat,expectscheckin,expectscheckout
+    FROM AssignmentStatus
+    WHERE StatusName = NEW.StatusName;
+    
+    IF initial IS NOT FALSE TRUE THEN 
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Assignment state must be initial.';
     END IF;
 
-    IF (OLD.VolunteerID <> NEW.VolunteerID OR OLD.ShiftID <> NEW.ShiftID) THEN
+   IF (NEW.CheckInTime IS NOT NULL) <> expectscheckin 
+    OR (NEW.CheckOutTime IS NOT NULL) <> expectscheckout THEN 
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Attendance times do not match the status.';
+    END IF;
+    
+
+    SELECT BackgroundCheck INTO is_verf
+    FROM Volunteer
+    WHERE VolunteerID = NEW.VolunteerID;
+
+    IF is_verf IS NOT FALSE THEN 
         SIGNAL SQLSTATE '45500'
-        SET MESSAGE_TEXT = "Can't change volunteer/shift fields after insertion.";
+        SET MESSAGE_TEXT = "Volunteer's background check is false";
     END IF;
 
+    SELECT Capacity, StartDateTime, EndDateTime
+    INTO cap, startTime, endTime
+    FROM Shift
+    WHERE ShiftID = NEW.ShiftID
+    FOR UPDATE;
+
+    IF holdseat OR needsfull THEN 
+        SELECT COUNT(*) INTO currentassignments
+        FROM VolunteerShift vs
+        JOIN AssignmentStatus s ON s.StatusName = vs.Status
+        WHERE vs.ShiftID = NEW.ShiftID
+        AND s.HoldSeat = TRUE;
+    END IF;
+
+    IF holdseat THEN 
+        IF currentassignments >= cap THEN
+            SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'Shift is at capacity';
+        END IF;
+
+        SELECT COUNT (*) INTO overlapping
+        FROM VolunteerShift vs
+        JOIN Shift sh ON sh.ShiftID = vs.ShiftID
+        JOIN AssignmentStatus s ON s.StatusName = vs.Status
+        WHERE vs.VolunnterID = NEW.VolunnterID
+            AND s.HoldSeat = TRUE
+            AND sh.StartDateTime < endTime
+            AND sh.EndDateTime > startTime;
+
+        IF overlapping > 0 THEN 
+            SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'Volunteer has an overlapping shift';
+        END IF; 
+    END IF;
+END $$
+
+
+CREATE TRIGGER volunteershift_before_update
+BEFORE UPDATE ON VolunteerShift
+FOR EACH ROW
+BEGIN
+    DECLARE is_verf BOOLEAN;
+    DECLARE cap INT;
+    DECLARE startTime DATETIME;
+    DECLARE endTime DATETIME;
+    DECLARE eventDate DATE;
+    DECLARE currentassignments INT DEFAULT 0;
+    DECLARE overlapping INT DEFAULT 0;
+    DECLARE derived VARCHAR(40);
+    DECLARE attendanceAction VARCHAR(10);
+    DECLARE initial BOOLEAN;
+    DECLARE holdseat BOOLEAN;
+    DECLARE expectscheckin BOOLEAN;
+    DECLARE expectscheckout BOOLEAN;
+    DECLARE needsfull BOOLEAN;
+    DECLARE old_holdseat BOOLEAN;
+    DECLARE username VARCHAR(32);
+    DECLARE staffrole VARCHAR(20);
+    DECLARE valid BOOLEAN:
+
+    IF OLD.ApprovedBy IS NOT NULL AND OLD.ApprovedAt IS NOT NULL THEN 
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Cannot change row once approved';
+    END IF;
+
+    IF OLD.VolunnterID <> NEW.VolunnterID OR OLD.ShiftID <> NEW.ShiftID THEN 
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = "Can't change volunteershift fields after insertion.";
+    END IF;
+
+    SET attendanceAction = NULL;
     SET derived = NULL;
 
     IF NEW.CheckOutTime IS NOT NULL AND OLD.CheckOutTime IS NULL THEN
-        IF NEW.CheckInTime IS NULL THEN
+        IF NEW.CheckInTime IS NULL THEN 
             SIGNAL SQLSTATE '45000'
-                SET MESSAGE_TEXT = 'Check-out requires a check-in time';
-        END IF;
-        SET derived = 'Completed';
-    ELSEIF NEW.CheckInTime IS NOT NULL AND OLD.CheckInTime IS NULL THEN
-        SET derived = 'In-Progress';
+            SET MESSAGE_TEXT = 'Check-out requires a check-in time';
+        END IF:
+        SET attendanceAction = 'CHECK_OUT';
+    ELSEIF NEW.CheckInTime IS NOT NULL AND OLD.CheckInTime IS NULL THEN 
+        SET attendanceAction = "CHECK_IN";
     END IF;
 
-    IF derived IS NOT NULL THEN
+    IF attendanceAction IS NOT NULL THEN 
+        SELECT StatusName INTO derived
+        FROM AssignmentStatus
+        WHERE SetByEvent = attendanceAction;
+
+        IF derived IS NULL THEN 
+            SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'No status is configured for this attendance action';
+        END IF;
+
         IF NEW.Status <> OLD.Status AND NEW.Status <> derived THEN
             SIGNAL SQLSTATE '45000'
             SET MESSAGE_TEXT = 'Requested status contradicts the recorded times';
         END IF;
+
         SET NEW.Status = derived;
     END IF;
 
 
-    IF NEW.Status <> OLD.Status
-       AND NOT (  (OLD.Status = 'Scheduled'   AND NEW.Status IN ('In-Progress', 'No-Show', 'Cancelled','Completed'))
-                OR (OLD.Status = 'In-Progress' AND NEW.Status = 'Completed')
-                OR (OLD.Status = 'Cancelled'   AND NEW.Status = 'Scheduled')) THEN
+    SELECT HoldSeat INTO old_holdseat
+    FROM AssignmentStatus
+    WHERE StatusName = OLD.Status;
+
+    SELECT IsInitial,HoldSeat,ExpectsCheckIn,ExpectsCheckOut
+    INTO initial,holdseat,expectscheckin,expectscheckout
+    FROM AssignmentStatus
+    WHERE StatusName = NEW.Status;
+
+    IF old_holdseat IS NULL OR exist IS NULL THEN 
+         SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Requested status does not exist';
+    END IF;
+
+    IF OLD.StatusName <> NEW.StatusName 
+        OR NOT ((OLD.CheckInTime <=> NEW.CheckInTime) 
+            AND (OLD.CheckOutTime <=> NEW.CheckOutTime)) THEN 
+        
+        SET username = SUBSTRING_INDEX(USER(), '@', 1);
+
+        SELECT StaffRole INTO staffrole
+        FROM StaffMember
+        WHERE DbUsername = username;
+
+        SELECT EXISTS (
+            SELECT 1 
+            FROM AssignmentTransition
+            WHERE FromStatus = OLD.Status
+            AND ToStatus = NEW.Status
+            AND UserRole = staffrole;
+        ) INTO valid;
+
+        IF valid IS NOT TRUE THEN 
             SIGNAL SQLSTATE '45000'
-            SET MESSAGE_TEXT = 'Invalid status change';
+            SET MESSAGE_TEXT = 'Assigment transition is not valid';
+        END IF;
+    END IF;
+
+     IF (NEW.CheckInTime IS NOT NULL) <> v_expects_in
+       OR (NEW.CheckOutTime IS NOT NULL) <> v_expects_out THEN
+        SIGNAL SQLSTATE '45000'
+            SET MESSAGE_TEXT = 'Attendance times do not match the status';
     END IF;
 
     SELECT s.StartDateTime, s.EndDateTime, e.EventDate
@@ -129,45 +207,53 @@ BEGIN
             SET MESSAGE_TEXT = 'Check-out must be on the event date';
     END IF;
 
-    IF OLD.Status = 'Cancelled' AND NEW.Status = 'Scheduled' THEN
+    IF old_holdseat IS FALSE AND holdseat IS TRUE THEN 
+
         SELECT BackgroundCheck INTO is_verf
         FROM Volunteer
         WHERE VolunteerID = NEW.VolunteerID;
 
-        IF (is_verf IS NOT TRUE) THEN
+        IF is_verf IS NOT FALSE THEN 
             SIGNAL SQLSTATE '45500'
             SET MESSAGE_TEXT = "Volunteer's background check is false";
         END IF;
 
-        SELECT Capacity,StartDateTime,EndDateTime
-            INTO cap,startTime,endTime
+        SELECT Capacity, StartDateTime, EndDateTime
+        INTO cap, startTime, endTime
         FROM Shift
         WHERE ShiftID = NEW.ShiftID
         FOR UPDATE;
 
-        SELECT COUNT(*) INTO currentassignments
-        FROM VolunteerShift
-        WHERE ShiftID = NEW.ShiftID
-        AND Status <> 'Cancelled';
-
-        IF (currentassignments >= cap) THEN
-            SIGNAL SQLSTATE '45000'
-                SET MESSAGE_TEXT = 'Shift is at capacity';
+        IF holdseat OR needsfull THEN 
+            SELECT COUNT(*) INTO currentassignments
+            FROM VolunteerShift vs
+            JOIN AssignmentStatus s ON s.StatusName = vs.Status
+            WHERE vs.ShiftID = NEW.ShiftID
+            AND s.HoldSeat = TRUE;
         END IF;
 
-        SELECT COUNT(*) INTO overlapping
-        FROM Shift s
-        INNER JOIN VolunteerShift vs ON vs.ShiftID = s.ShiftID
-        WHERE vs.VolunteerID = NEW.VolunteerID
-            AND vs.status <> 'Cancelled'
-            AND s.StartDateTime < endTime
-            AND s.EndDateTime > startTime;
+        IF holdseat THEN 
+            IF currentassignments >= cap THEN
+                SIGNAL SQLSTATE '45000'
+                SET MESSAGE_TEXT = 'Shift is at capacity';
+            END IF;
 
-        IF (overlapping > 0) THEN
-            SIGNAL SQLSTATE '45500'
-            SET MESSAGE_TEXT = "Shift overlaps with another shift.";
+            SELECT COUNT (*) INTO overlapping
+            FROM VolunteerShift vs
+            JOIN Shift sh ON sh.ShiftID = vs.ShiftID
+            JOIN AssignmentStatus s ON s.StatusName = vs.Status
+            WHERE vs.VolunnterID = NEW.VolunnterID
+                AND s.HoldSeat = TRUE
+                AND sh.StartDateTime < endTime
+                AND sh.EndDateTime > startTime;
+
+            IF overlapping > 0 THEN 
+                SIGNAL SQLSTATE '45000'
+                SET MESSAGE_TEXT = 'Volunteer has an overlapping shift';
+            END IF; 
         END IF;
     END IF;
+    
 END  $$
 
 
