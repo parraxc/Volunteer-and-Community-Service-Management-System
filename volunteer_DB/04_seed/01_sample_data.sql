@@ -9,7 +9,7 @@ INSERT INTO Event (EventID, EventName, EventDate, CoordinatorID) VALUES
     (1,'Food Pantry Restock', '2026-10-03', '2'),
     (2,'Soup Kitchen Work', '2026-10-4', '2'),
     (3,'Halloween at Recitation Center', '2026-10-31', '3'),
-    (4,'Christimas Giveaway', '2026-12-25', '3');
+    (4,'Christimas Giveaway', '2026-12-25', '2');
 
 
 INSERT INTO Shift (ShiftID, EventID, ShiftRole, Capacity, StartDateTime, EndDateTime) VALUES
@@ -17,7 +17,7 @@ INSERT INTO Shift (ShiftID, EventID, ShiftRole, Capacity, StartDateTime, EndDate
     (2, 1, 'Food Sorting',    4, '2026-10-03 11:00:00', '2026-10-03 14:00:00'),
     (3, 1, 'Clean-Up',        3, '2026-10-03 13:00:00', '2026-10-03 16:00:00'),
 
-    (4, 2, 'Cooking',  3, '2026-10-04 08:00:00', '2026-10-04 11:00:00'),
+    (4, 2, 'Cooking',  2, '2026-10-04 08:00:00', '2026-10-04 11:00:00'),
     (5, 2, 'Cooking',  4, '2026-10-04 11:00:00', '2026-10-04 14:00:00'),
     (6, 2, 'Clean-Up', 3, '2026-10-04 13:00:00', '2026-10-04 16:00:00'),
 
@@ -61,20 +61,3 @@ INSERT INTO VolunteerShift (VolunteerID, ShiftID) VALUES
  (1,9),(2,9),                       -- shift 9 (future, 2 of 3)
  (5,10),(7,10);                     -- shift 10 (future, full)
 
-UPDATE VolunteerShift SET CheckInTime='2026-10-03 08:00:00', CheckOutTime='2026-10-03 11:00:00' WHERE VolunteerID=1 AND ShiftID=1;
-UPDATE VolunteerShift SET CheckInTime='2026-10-03 08:05:00', CheckOutTime='2026-10-03 11:00:00' WHERE VolunteerID=2 AND ShiftID=1;
-UPDATE VolunteerShift SET CheckInTime='2026-10-03 11:00:00', CheckOutTime='2026-10-03 14:00:00' WHERE VolunteerID=1 AND ShiftID=2;
-UPDATE VolunteerShift SET CheckInTime='2026-10-03 11:00:00', CheckOutTime='2026-10-03 14:00:00' WHERE VolunteerID=4 AND ShiftID=2;
-UPDATE VolunteerShift SET CheckInTime='2026-10-03 13:00:00', CheckOutTime='2026-10-03 16:00:00' WHERE VolunteerID=2 AND ShiftID=3;
-UPDATE VolunteerShift SET CheckInTime='2026-10-03 13:05:00', CheckOutTime='2026-10-03 16:00:00' WHERE VolunteerID=7 AND ShiftID=3;
-UPDATE VolunteerShift SET CheckInTime='2026-10-04 09:00:00', CheckOutTime='2026-10-04 12:00:00' WHERE VolunteerID=9 AND ShiftID=4;
-UPDATE VolunteerShift SET CheckInTime='2026-10-04 09:10:00', CheckOutTime='2026-10-04 12:00:00' WHERE VolunteerID=10 AND ShiftID=4;
-UPDATE VolunteerShift SET CheckInTime='2026-10-04 12:00:00', CheckOutTime='2026-10-04 15:00:00' WHERE VolunteerID=9 AND ShiftID=5;
-UPDATE VolunteerShift SET CheckInTime='2026-10-04 12:00:00', CheckOutTime='2026-10-04 14:30:00' WHERE VolunteerID=4 AND ShiftID=5;   -- left early
-UPDATE VolunteerShift SET CheckInTime='2026-10-04 15:00:00', CheckOutTime='2026-10-04 17:00:00' WHERE VolunteerID=10 AND ShiftID=6;
-UPDATE VolunteerShift SET CheckInTime='2026-10-04 15:00:00', CheckOutTime='2026-10-04 15:00:10' WHERE VolunteerID=8 AND ShiftID=6;
-
-UPDATE VolunteerShift SET CheckInTime='2026-10-03 11:10:00' WHERE VolunteerID=5 AND ShiftID=2;
-
-UPDATE VolunteerShift SET Status='No-Show'   WHERE VolunteerID=3 AND ShiftID=1;
-UPDATE VolunteerShift SET Status='Cancelled' WHERE VolunteerID=8 AND ShiftID=2;

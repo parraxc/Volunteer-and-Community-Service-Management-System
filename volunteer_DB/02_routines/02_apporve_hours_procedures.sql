@@ -47,7 +47,7 @@ BEGIN
     WHERE EventID = v_event_id
     FOR UPDATE;
 
-    SELECT Status, CheckInTime, CheckOutTime, ApprovedAt
+    SELECT StatusName, CheckInTime, CheckOutTime, ApprovedAt
       INTO volunteerStatus, checkIn, checkOut, v_approved_at
     FROM VolunteerShift
     WHERE VolunteerID = p_VolunteerID AND ShiftID = p_shiftID

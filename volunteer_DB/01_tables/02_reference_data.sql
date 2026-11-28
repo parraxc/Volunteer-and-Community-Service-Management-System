@@ -1,14 +1,14 @@
-INSERT INTO ROLE (RoleID, StaffRole) VALUES
+INSERT INTO Role (RoleName) VALUES
     ("Manager"), ("Event Coordinator"),("Staff Member");
 
-INSERT INTO AssignmentStatus (StatusName,HoldSeat,IsInitial,ExpectsCheckIn,ExpectsCheckOut,NeedsFullShift,SetByAction) VALUES
+INSERT INTO AssignmentStatus (StatusName,HoldSeat,IsInitial,ExpectsCheckIn,ExpectsCheckOut,RequiresFullShift,SetByEvent) VALUES
   ('Scheduled',   TRUE,  TRUE,  FALSE, FALSE, FALSE, NULL),
   ('In-Progress', TRUE,  FALSE, TRUE,  FALSE, FALSE, 'CHECK_IN'),
   ('Completed',   TRUE,  FALSE, TRUE,  TRUE,  FALSE, 'CHECK_OUT'),
   ('No-Show',     TRUE,  FALSE, FALSE, FALSE, FALSE, NULL),
   ('Cancelled',   FALSE, FALSE, FALSE, FALSE, FALSE, NULL);
 
-INSERT INTO AssignmentTransition (FromStatus,ToStatus,UserRole) VALUES
+INSERT INTO AssignmentTransition (FromStatus,ToStatus,StaffRole) VALUES
     ('Scheduled',   'In-Progress', 'Event Coordinator'),
     ('Scheduled',   'Completed',   'Event Coordinator'),
     ('Scheduled',   'No-Show',     'Event Coordinator'),

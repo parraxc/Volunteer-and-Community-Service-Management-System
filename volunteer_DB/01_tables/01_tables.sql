@@ -1,5 +1,5 @@
 CREATE TABLE Role (
-    RoleName VARCHAR(20) PRIMARY KEY,
+    RoleName VARCHAR(20) PRIMARY KEY
 );
 
 CREATE TABLE StaffMember (
@@ -59,12 +59,12 @@ CREATE TABLE AssignmentStatus (
 CREATE TABLE AssignmentTransition(
     FromStatus VARCHAR(40) NOT NULL,
     ToStatus VARCHAR(40) NOT NULL,
-    RoleID VARCHAR(20) NOT NULL,
+    StaffRole VARCHAR(20) NOT NULL,
 
-    PRIMARY KEY(FromStatus, ToStatus, RoleName),
+    PRIMARY KEY(FromStatus, ToStatus, StaffRole),
     FOREIGN KEY (FromStatus) REFERENCES AssignmentStatus(StatusName),
     FOREIGN KEY (ToStatus) REFERENCES AssignmentStatus(StatusName),
-    FOREIGN KEY (RoleID) REFERENCES Role(RoleName)
+    FOREIGN KEY (StaffRole) REFERENCES Role(RoleName)
 );
 
 CREATE TABLE VolunteerShift(
@@ -79,12 +79,12 @@ CREATE TABLE VolunteerShift(
     FOREIGN KEY (VolunteerID) REFERENCES Volunteer(VolunteerID),
     FOREIGN KEY (ShiftID) REFERENCES Shift(ShiftID),
     FOREIGN KEY (ApprovedBy) REFERENCES StaffMember(StaffID),
-    FOREIGN KEY (Status) REFERENCES AssignmentStatus (StatusName),
+    FOREIGN KEY (StatusName) REFERENCES AssignmentStatus (StatusName),
 
     CONSTRAINT chk_vshift_checkout CHECK (CheckOutTime > CheckInTime),
     CONSTRAINT chk_vshift_approval CHECK
     ((ApprovedBy IS NULL AND ApprovedAt IS NULL)
-        OR (ApprovedBy IS NOT NULL AND ApprovedAt IS NOT NULL AND Status = 'Completed')) 
+        OR (ApprovedBy IS NOT NULL AND ApprovedAt IS NOT NULL AND StatusName = 'Completed')) 
 ); 
 
 CREATE TABLE VolunteerHours(

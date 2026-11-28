@@ -89,7 +89,7 @@ BEGIN
         END IF;
 
         UPDATE VolunteerShift
-        SET Status       = COALESCE(p_Status, Status),
+        SET StatusName       = COALESCE(p_Status, StatusName),
             CheckInTime  = COALESCE(p_CheckInTime, CheckInTime),
             CheckOutTime = COALESCE(p_CheckOutTime, CheckOutTime)
         WHERE VolunteerID = p_VolunteerID AND ShiftID = p_ShiftID;
@@ -99,7 +99,7 @@ BEGIN
 
     COMMIT;
 
-    SELECT actiontaken AS Result, VolunteerID, ShiftID, Status, CheckInTime, CheckOutTime
+    SELECT actiontaken AS Result, VolunteerID, ShiftID, StatusName, CheckInTime, CheckOutTime
     FROM VolunteerShift
     WHERE VolunteerID = p_VolunteerID AND ShiftID = p_ShiftID;
 END $$

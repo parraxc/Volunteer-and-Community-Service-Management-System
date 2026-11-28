@@ -116,56 +116,6 @@ BEGIN
     );
 END $$
 
-CREATE TRIGGER volunteersSift_after_insert_audit
-AFTER INSERT ON VolunteerShift
-FOR EACH ROW
-BEGIN
-    DECLARE v_staff_id INT DEFAULT NULL;
-
-    SELECT StaffID INTO v_staff_id
-    FROM StaffMember
-    WHERE DbUsername COLLATE utf8mb4_bin = SUBSTRING_INDEX(USER(), '@', 1);
-
-    INSERT INTO AuditLog (TableName, Operation, RecordId, ChangedBy, ChangedByStaffID, ChangedAt, NewValues)
-    VALUES (
-        'VolunteerShift',
-        'INSERT',
-        CONCAT('VolunteerID=', NEW.VolunteerID, ';ShiftID=', NEW.ShiftID),
-        USER(),
-        v_staff_id,
-        UTC_TIMESTAMP(6),
-        JSON_OBJECT(
-            'Status',  NEW.Status,
-            'CheckInTime',  NEW.CheckInTime,
-            'CheckOutTime', NEW.CheckOutTime,
-            'ApprovedBy', NEW.ApprovedBy,
-            'ApprovedAt', NEW.ApprovedAt
-        )
-    );
-END $$
-
-CREATE TRIGGER volunteerShift_after_update_audit
-AFTER UPDATE ON VolunteerShift
-FOR EACH ROW
-BEGIN
-    DECLARE v_staff_id INT DEFAULT NULL;
-
-    SELECT StaffID INTO v_staff_id
-    FROM StaffMember
-    WHERE DbUsername COLLATE utf8mb4_bin = SUBSTRING_INDEX(USER(), '@', 1);
-
-    INSERT INTO AuditLog (TableName, Operation, RecordId, ChangedBy, ChangedByStaffID, ChangedAt, OldValues, NewValues)
-    VALUES (
-        'VolunteerShift',
-        'UPDATE',
-        CONCAT('VolunteerID=', NEW.VolunteerID, ';ShiftID=', NEW.ShiftID),
-        USER(),
-        v_staff_id,
-        UTC_TIMESTAMP(6),
-        JSON_OBJECT('Status', OLD.Status, 'CheckInTime', OLD.CheckInTime, 'CheckOutTime', OLD.CheckOutTime,'ApprovedBy', OLD.ApprovedBy, 'ApprovedAt', OLD.ApprovedAt),
-        JSON_OBJECT('Status', NEW.Status, 'CheckInTime', NEW.CheckInTime, 'CheckOutTime', NEW.CheckOutTime,'ApprovedBy', NEW.ApprovedBy,'ApprovedAt', NEW.ApprovedAt)
-    );
-END $$
 
 CREATE TRIGGER volunteerHours_after_insert_audit
 AFTER INSERT ON VolunteerHours
