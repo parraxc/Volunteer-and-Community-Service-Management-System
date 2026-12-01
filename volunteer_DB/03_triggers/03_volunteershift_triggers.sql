@@ -8,7 +8,6 @@ BEGIN
     DECLARE cap INT;
     DECLARE startTime DATETIME;
     DECLARE endTime DATETIME;
-    DECLARE eventDate DATE;
     DECLARE currentassignments INT DEFAULT 0;
     DECLARE overlapping INT DEFAULT 0;
     DECLARE v_initial BOOLEAN;
@@ -97,7 +96,6 @@ BEGIN
     DECLARE v_holdseat BOOLEAN;
     DECLARE v_expectscheckin BOOLEAN;
     DECLARE V_expectscheckout BOOLEAN;
-    DECLARE needsfull BOOLEAN;
     DECLARE old_holdseat BOOLEAN;
     DECLARE username VARCHAR(32);
     DECLARE v_staffrole VARCHAR(20);
@@ -156,6 +154,11 @@ BEGIN
 
     IF old_holdseat IS NULL THEN 
          SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Requested status does not exist';
+    END IF;
+
+    IF v_holdseat IS NULL THEN
+        SIGNAL SQLSTATE '45000'
         SET MESSAGE_TEXT = 'Requested status does not exist';
     END IF;
 

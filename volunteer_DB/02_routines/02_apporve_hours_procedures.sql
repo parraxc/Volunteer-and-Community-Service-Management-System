@@ -83,10 +83,9 @@ BEGIN
     END IF;
 
     UPDATE VolunteerShift
-    SET HoursApproved = TRUE,
-        ApprovedBy = v_staff_id,
+    SET ApprovedBy = v_staff_id,
         ApprovedAt = UTC_TIMESTAMP(6)
-    WHERE VolunteerID = p_VolunteerID AND ShiftID = p_ShiftID;
+    WHERE VolunteerID = p_VolunteerID AND ShiftID = p_shiftID;
 
     INSERT INTO VolunteerHours (VolunteerID, ShiftID, HoursWorked)
     VALUES (p_VolunteerID, p_ShiftID, totalHours);

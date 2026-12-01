@@ -1,5 +1,32 @@
-INSERT INTO Role (RoleName) VALUES
-    ("Manager"), ("Event Coordinator"),("Staff Member");
+INSERT INTO Role (RoleName, MysqlRole) VALUES
+    ('Manager', 'manager_role'),
+    ('Event Coordinator', 'coordinator_role'),
+    ('Staff Member', 'staff_role');
+
+INSERT INTO Asset (AssetName, AssetType) VALUES
+    ('StaffMember','TABLE'), ('Event','TABLE'), ('Shift','TABLE'), ('Volunteer','TABLE'),
+    ('Skill','TABLE'), ('VolunteerSkill','TABLE'), ('VolunteerShift','TABLE'),
+    ('VolunteerHours','TABLE'), ('AuditLog','TABLE'),
+    ('SaveAssignment','PROCEDURE'), ('ApproveHours','PROCEDURE');
+
+INSERT INTO RoleEntitlement (StaffRole, AssetName, Permission) VALUES
+    ('Manager','StaffMember','SELECT'), ('Manager','StaffMember','INSERT'), ('Manager','StaffMember','UPDATE'),
+    ('Manager','Event','SELECT'), ('Manager','Event','INSERT'), ('Manager','Event','UPDATE'),
+    ('Manager','Shift','SELECT'), ('Manager','Volunteer','SELECT'), ('Manager','Skill','SELECT'),
+    ('Manager','VolunteerSkill','SELECT'), ('Manager','VolunteerShift','SELECT'),
+    ('Manager','VolunteerHours','SELECT'), ('Manager','AuditLog','SELECT'),
+    ('Event Coordinator','Event','SELECT'),
+    ('Event Coordinator','Shift','SELECT'), ('Event Coordinator','Shift','INSERT'), ('Event Coordinator','Shift','UPDATE'),
+    ('Event Coordinator','Volunteer','SELECT'), ('Event Coordinator','Volunteer','INSERT'), ('Event Coordinator','Volunteer','UPDATE'),
+    ('Event Coordinator','Skill','SELECT'), ('Event Coordinator','Skill','INSERT'), ('Event Coordinator','Skill','UPDATE'),
+    ('Event Coordinator','VolunteerSkill','SELECT'), ('Event Coordinator','VolunteerSkill','INSERT'), ('Event Coordinator','VolunteerSkill','UPDATE'),
+    ('Event Coordinator','VolunteerShift','SELECT'), ('Event Coordinator','VolunteerHours','SELECT'),
+    ('Event Coordinator','SaveAssignment','EXECUTE'),
+    ('Staff Member','Event','SELECT'), ('Staff Member','Shift','SELECT'), ('Staff Member','Volunteer','SELECT'),
+    ('Staff Member','Skill','SELECT'), ('Staff Member','VolunteerSkill','SELECT'), ('Staff Member','VolunteerShift','SELECT');
+
+INSERT INTO RoleEntitlement (StaffRole, AssetName, Permission, Scope)
+VALUES ('Event Coordinator','ApproveHours','EXECUTE','OWN_EVENTS');
 
 INSERT INTO AssignmentStatus (StatusName,HoldSeat,IsInitial,ExpectsCheckIn,ExpectsCheckOut,RequiresFullShift,SetByEvent) VALUES
   ('Scheduled',   TRUE,  TRUE,  FALSE, FALSE, FALSE, NULL),

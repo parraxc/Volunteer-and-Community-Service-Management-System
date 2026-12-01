@@ -1,5 +1,21 @@
 CREATE TABLE Role (
-    RoleName VARCHAR(20) PRIMARY KEY
+    RoleName VARCHAR(20) PRIMARY KEY,
+    MysqlROle VARCHAR(32) NOT NULL UNIQUE
+);
+
+CREATE TABLE ASSET(
+    AssetName VARCHAR(64) PRIMARY KEY,
+    AssetType ENUM ('TABLE','PROCEDURE','VIEW') NOT NULL
+);
+
+CREATE TABLE RoleEntitlement(
+    StaffRole VARCHAR(20) NOT NULL,
+    AssetName VARCHAR(64) NOT NULL,
+    Permission ENUM('SELECT', 'INSERT','UPDATE','EXECUTE') NOT NULL,
+    Scope ENUM ('ALL', 'OWN_EVENTS') NOT NULL DEFAULT 'ALL',
+    PRIMARY KEY (StaffRole, AssetName, Permission),
+    FOREIGN KEY (StaffRole) REFERENCES Role (RoleName),
+    FOREIGN KEY (AssetName) REFERENCES Asset (AssetName)
 );
 
 CREATE TABLE StaffMember (
@@ -74,7 +90,7 @@ CREATE TABLE VolunteerShift(
     CheckInTime DATETIME NULL,
     CheckOutTime DATETIME NULL,
     ApprovedBy INT NULL,
-    ApprovedAt DATETIME NULL,
+    ApprovedAt DATETIME(6) NULL,
     PRIMARY KEY (VolunteerID, ShiftID),
     FOREIGN KEY (VolunteerID) REFERENCES Volunteer(VolunteerID),
     FOREIGN KEY (ShiftID) REFERENCES Shift(ShiftID),
