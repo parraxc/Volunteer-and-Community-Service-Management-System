@@ -13,6 +13,7 @@ BEGIN
     DECLARE checkOut   DATETIME;
     DECLARE v_approved_at DATETIME(6);
     DECLARE totalHours       DECIMAL(8,2);
+    DECLARE v_scope VARCHAR(10);
 
     DECLARE EXIT HANDLER FOR SQLEXCEPTION
     BEGIN
@@ -24,10 +25,17 @@ BEGIN
     FROM StaffMember
     WHERE DbUsername COLLATE utf8mb4_bin = SUBSTRING_INDEX(USER(), '@', 1);
 
-    IF v_staff_id IS NULL OR v_staff_role <> 'Event Coordinator' THEN
+    SELECT Scope INTO v_scope
+    FROM RoleEntitlement
+    WHERE StaffRole  = v_staff_role
+      AND AssetName  = 'ApproveHours'
+      AND Permission = 'EXECUTE';
+
+    IF v_staff_id IS NULL OR v_scope IS NULL THEN
         SIGNAL SQLSTATE '45000'
-        SET MESSAGE_TEXT = 'Caller is not a registered Event Coordinator';
+            SET MESSAGE_TEXT = 'Caller is not entitled to approve hours';
     END IF;
+
 
     SET TRANSACTION ISOLATION LEVEL READ COMMITTED;
     START TRANSACTION;
@@ -58,7 +66,7 @@ BEGIN
             SET MESSAGE_TEXT = 'Assignment not found';
     END IF;
 
-     IF v_coord_id IS NULL OR v_coord_id <> v_staff_id THEN
+     IF v_scope = 'OWN_EVENTS' AND (v_coord_id IS NULL OR v_coord_id <> v_staff_id) THEN
         SIGNAL SQLSTATE '45000'
             SET MESSAGE_TEXT = 'Only the event''s assigned Event Coordinator can approve these hours';
     END IF;

@@ -33,9 +33,13 @@ BEGIN
     FROM StaffMember
     WHERE DbUsername COLLATE utf8mb4_bin = SUBSTRING_INDEX(USER(), '@', 1);
 
-    IF v_staff_id IS NULL OR v_staff_role <> 'Event Coordinator' THEN
+    IF v_staff_id IS NULL 
+    OR NOT EXISTS (SELECT 1 FROM RoleEntitlement
+                      WHERE StaffRole  = v_staff_role
+                        AND AssetName  = 'SaveAssignment'
+                        AND Permission = 'EXECUTE') THEN
         SIGNAL SQLSTATE '45000'
-            SET MESSAGE_TEXT = 'Caller is not a registered Event Coordinator';
+            SET MESSAGE_TEXT = 'Caller is not entitled to run SaveAssignment';
     END IF;
 
     IF p_Status IS NOT NULL
