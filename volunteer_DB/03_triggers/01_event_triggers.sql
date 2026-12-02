@@ -5,15 +5,18 @@ BEFORE INSERT ON Event
 FOR EACH ROW 
 BEGIN
     DECLARE is_coord INT DEFAULT(0);
+    DECLARE v_msg VARCHAR(128);
+
 
     SELECT COUNT(*) INTO is_coord
     FROM StaffMember
     WHERE StaffID = NEW.CoordinatorID
         AND StaffRole = 'Event Coordinator';
 
-    IF (is_coord = 0) THEN
-        SIGNAL SQLSTATE '45000'
-        SET MESSAGE_TEXT = "Assigned staff member is not a event coordinator";
+    IF is_coord = 0 THEN
+         SET v_msg = CONCAT('invalid: staff member ', NEW.CoordinatorID,
+                           ' is not an Event Coordinator');
+        SIGNAL SQLSTATE '45100' SET MESSAGE_TEXT = v_msg;
     END IF;
 
 END $$
@@ -24,6 +27,8 @@ FOR EACH ROW
 BEGIN
     DECLARE is_coord INT DEFAULT 0;
     DECLARE has_shift INT DEFAULT 0;
+    DECLARE v_msg VARCHAR(128);
+
 
     SELECT COUNT(*) INTO is_coord
     FROM StaffMember
@@ -35,13 +40,14 @@ BEGIN
     WHERE EventID = OLD.EventID;
 
     IF (is_coord = 0) THEN
-        SIGNAL SQLSTATE '45000'
-            SET MESSAGE_TEXT = 'Assigned staff member is not an Event Coordinator';
-    END IF;
+        SET v_msg = CONCAT('invalid: staff member ', NEW.CoordinatorID,
+                           ' is not an Event Coordinator');
+        SIGNAL SQLSTATE '45100' SET MESSAGE_TEXT = v_msg;
+    END IF;   
 
     IF NOT (NEW.EventDate <=> OLD.EventDate) AND has_shift > 0 THEN
-        SIGNAL SQLSTATE '45000'
-            SET MESSAGE_TEXT = 'Event date cannot be changed once the event has shifts';
+          SIGNAL SQLSTATE '45200'
+            SET MESSAGE_TEXT = 'conflict: event date cannot change once the event has shifts';
     END IF;
 END $$
 

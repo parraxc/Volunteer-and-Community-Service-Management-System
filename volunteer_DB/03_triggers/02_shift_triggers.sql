@@ -12,8 +12,8 @@ BEGIN
 
     IF DATE(NEW.StartDateTime) <> event_date  
     OR DATE(NEW.EndDateTime) <> event_date THEN
-        SIGNAL SQLSTATE '45000'
-        SET MESSAGE_TEXT = "Insert shift's date, does not match event's date ";
+        SIGNAL SQLSTATE '45100'
+            SET MESSAGE_TEXT = 'Invalid: A shift must start and end on its event''s date';
     END IF;
 END $$
 
@@ -37,8 +37,8 @@ BEGIN
         OR (NEW.EventID <> OLD.EventID))
     AND (DATE(NEW.StartDateTime) <> event_date  
         OR DATE(NEW.EndDateTime) <> event_date) THEN
-            SIGNAL SQLSTATE '45000'
-            SET MESSAGE_TEXT = "Shift must start and end on its event date";
+            SIGNAL SQLSTATE '45100'
+                SET MESSAGE_TEXT = 'Invalid: A shift must start and end on its event''s date';
     END IF;
 
     IF (has_assignments > 0) 
@@ -46,8 +46,8 @@ BEGIN
          OR NOT (NEW.EndDateTime   <=> OLD.EndDateTime)
          OR NOT (NEW.Capacity      <=> OLD.Capacity)
          OR NOT (NEW.EventID       <=> OLD.EventID)) THEN 
-            SIGNAL SQLSTATE '45000'
-            SET MESSAGE_TEXT = "Shift times, capacity, and event cannot change once volunteers are assigned";
+            SIGNAL SQLSTATE '45200'
+            SET MESSAGE_TEXT = 'Conflict: Shift times, capacity, and event cannot change once volunteers are assigned';
     END IF;
 
 END $$
