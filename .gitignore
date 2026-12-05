@@ -3,3 +3,4 @@
 #build script result fron make_build_all.sh
 build_all.sql
 
+logs/
