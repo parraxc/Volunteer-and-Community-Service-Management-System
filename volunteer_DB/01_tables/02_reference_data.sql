@@ -45,6 +45,19 @@ INSERT INTO AssignmentTransition (FromStatus,ToStatus,StaffRole) VALUES
     ('In-Progress', 'In-Progress', 'Event Coordinator'), 
     ('Completed',   'Completed',   'Event Coordinator');
 
+INSERT INTO AssignmentTransition (FromStatus, ToStatus, StaffRole) VALUES
+    ('Scheduled',   'In-Progress', 'Manager'),
+    ('Scheduled',   'Completed',   'Manager'),
+    ('Scheduled',   'No-Show',     'Manager'),
+    ('Scheduled',   'Cancelled',   'Manager'),
+    ('In-Progress', 'Completed',   'Manager'),
+    ('Cancelled',   'Scheduled',   'Manager'),
+    ('In-Progress', 'In-Progress', 'Manager'),
+    ('Completed',   'Completed',   'Manager');
+
+INSERT INTO RoleEntitlement (StaffRole, AssetName, Permission, Scope) VALUES
+    ('Manager', 'SaveAssignment', 'EXECUTE', 'ALL'),
+    ('Manager', 'ApproveHours',   'EXECUTE', 'ALL');
 
 
 

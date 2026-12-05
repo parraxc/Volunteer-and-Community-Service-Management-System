@@ -247,7 +247,7 @@ BEGIN
         WHERE VolunteerID = NEW.VolunteerID;
 
         IF is_verf IS NOT TRUE THEN 
-            SET v_msg = CONCAT('conflict: volunteer ', NEW.VolunteerID,
+            SET v_msg = CONCAT('Conflict: Volunteer ', NEW.VolunteerID,
                                ' has no verified background check');
             SIGNAL SQLSTATE '45200' SET MESSAGE_TEXT = v_msg;
         END IF;
@@ -264,7 +264,7 @@ BEGIN
         AND s.HoldSeat = TRUE;
         
         IF currentassignments >= cap THEN
-            SET v_msg = CONCAT('conflict: shift ', NEW.ShiftID, ' is at capacity (',
+            SET v_msg = CONCAT('Conflict: Shift ', NEW.ShiftID, ' is at capacity (',
                                currentassignments, ' of ', cap, ')');
             SIGNAL SQLSTATE '45200' SET MESSAGE_TEXT = v_msg;
         END IF;
@@ -279,7 +279,7 @@ BEGIN
                 AND sh.EndDateTime > startTime;
 
             IF overlapping > 0 THEN 
-            SET v_msg = CONCAT('conflict: volunteer ', NEW.VolunteerID,
+            SET v_msg = CONCAT('Conflict: Volunteer ', NEW.VolunteerID,
                                ' has an overlapping shift');
             SIGNAL SQLSTATE '45200' SET MESSAGE_TEXT = v_msg;
             END IF;
