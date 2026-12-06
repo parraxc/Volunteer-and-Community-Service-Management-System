@@ -113,3 +113,17 @@ WHERE up.PRIVILEGE_TYPE <> 'USAGE';
 
 DROP TEMPORARY TABLE IF EXISTS tmp_role_edges, tmp_default_roles, tmp_accounts,
                                tmp_table_grants, tmp_proc_grants;
+
+-- every binding points at a real column
+SELECT b.TableName, b.ColumnName
+FROM IndicatorBinding b
+LEFT JOIN information_schema.COLUMNS c
+       ON c.TABLE_SCHEMA = DATABASE()
+      AND c.TABLE_NAME   = b.TableName
+      AND c.COLUMN_NAME  = b.ColumnName
+WHERE c.COLUMN_NAME IS NULL;
+
+-- every stored ShiftRole is a known code
+SELECT ShiftID, ShiftRole
+FROM v_ShiftDecoded
+WHERE ShiftRoleDescription = '** INVALID CODE **';

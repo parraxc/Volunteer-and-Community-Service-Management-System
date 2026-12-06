@@ -60,7 +60,40 @@ INSERT INTO RoleEntitlement (StaffRole, AssetName, Permission, Scope) VALUES
     ('Manager', 'ApproveHours',   'EXECUTE', 'ALL');
 
 
+INSERT INTO Asset (AssetName, AssetType) VALUES
+    ('Indicator','TABLE'), ('IndicatorValue','TABLE'), ('IndicatorBinding','TABLE');
 
+INSERT INTO RoleEntitlement (StaffRole, AssetName, Permission) VALUES
+    ('Manager','Indicator','SELECT'),
+    ('Manager','IndicatorValue','SELECT'), ('Manager','IndicatorValue','INSERT'), ('Manager','IndicatorValue','UPDATE'),
+    ('Manager','IndicatorBinding','SELECT'),
+    ('Event Coordinator','Indicator','SELECT'), ('Event Coordinator','IndicatorValue','SELECT'), ('Event Coordinator','IndicatorBinding','SELECT'),
+    ('Staff Member','Indicator','SELECT'), ('Staff Member','IndicatorValue','SELECT'), ('Staff Member','IndicatorBinding','SELECT');
+
+INSERT INTO Indicator (IndicatorName, Description) VALUES
+    ('SHIFT_ROLE', 'The kind of work a shift covers');
+
+INSERT INTO IndicatorValue (IndicatorName, ValueCode, Description, DisplayOrder) VALUES
+    ('SHIFT_ROLE','DRIVER',   'Delivery Driver',    1),
+    ('SHIFT_ROLE','SORTING',  'Food Sorting',       2),
+    ('SHIFT_ROLE','COOKING',  'Cooking',            3),
+    ('SHIFT_ROLE','CLEANUP',  'Clean-Up',           4),
+    ('SHIFT_ROLE','GREETER',  'Greeter',            5),
+    ('SHIFT_ROLE','COSTUME',  'Costume Characters', 6),
+    ('SHIFT_ROLE','GIVEAWAY', 'Giveaways',          7),
+    ('SHIFT_ROLE','FLOATER',  'Floaters',           8),
+    ('SHIFT_ROLE','PARKING',  'Parking Helper',     9);
+
+INSERT INTO IndicatorBinding (TableName, ColumnName, IndicatorName) VALUES
+    ('Shift', 'ShiftRole', 'SHIFT_ROLE');
+
+INSERT INTO Asset (AssetName, AssetType) VALUES
+    ('v_IndicatorValues','VIEW'), ('v_ShiftDecoded','VIEW');
+
+INSERT INTO RoleEntitlement (StaffRole, AssetName, Permission) VALUES
+    ('Manager','v_IndicatorValues','SELECT'), ('Manager','v_ShiftDecoded','SELECT'),
+    ('Event Coordinator','v_IndicatorValues','SELECT'), ('Event Coordinator','v_ShiftDecoded','SELECT'),
+    ('Staff Member','v_IndicatorValues','SELECT'), ('Staff Member','v_ShiftDecoded','SELECT');
 
 
 

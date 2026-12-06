@@ -127,6 +127,29 @@ CREATE TABLE VolunteerSkill(
     FOREIGN KEY (SkillCode) REFERENCES Skill(SkillCode)
 );
 
+CREATE TABLE Indicator (
+    IndicatorName VARCHAR(40) PRIMARY KEY,
+    Description   VARCHAR(100) NOT NULL
+);
+
+CREATE TABLE IndicatorValue (
+    IndicatorName VARCHAR(40)  NOT NULL,
+    ValueCode     VARCHAR(40)  COLLATE utf8mb4_bin NOT NULL,
+    Description   VARCHAR(100) NOT NULL,
+    DisplayOrder  INT          NOT NULL,
+    IsActive      BOOLEAN      NOT NULL DEFAULT TRUE,
+    PRIMARY KEY (IndicatorName, ValueCode),
+    FOREIGN KEY (IndicatorName) REFERENCES Indicator (IndicatorName)
+);
+
+CREATE TABLE IndicatorBinding (
+    TableName     VARCHAR(64) NOT NULL,
+    ColumnName    VARCHAR(64) NOT NULL,
+    IndicatorName VARCHAR(40) NOT NULL,
+    PRIMARY KEY (TableName, ColumnName),
+    FOREIGN KEY (IndicatorName) REFERENCES Indicator (IndicatorName)
+);
+
 CREATE TABLE AuditLog (
     AuditID          BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     TableName        VARCHAR(64)  NOT NULL,
