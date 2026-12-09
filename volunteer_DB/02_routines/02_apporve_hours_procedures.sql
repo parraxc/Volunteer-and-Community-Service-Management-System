@@ -142,7 +142,7 @@ BEGIN
         SIGNAL SQLSTATE '45200' SET MESSAGE_TEXT = v_msg;
     END IF;
 
-    SET v_hours = ROUND(TIMESTAMPDIFF(SECOND, checkIN, checkOut) / 3600.0, 2);
+    SET v_hours = ROUND(TIMESTAMPDIFF(SECOND, v_checkin , v_checkout) / 3600.0, 2);
 
       IF v_hours <= 0 THEN
         SIGNAL SQLSTATE '45100'

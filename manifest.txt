@@ -5,7 +5,7 @@ sql      volunteer_DB/01_tables/01_tables.sql                         aabc1e16de
 sql      volunteer_DB/01_tables/02_reference_data.sql                 57a616e0cc8496dc0d88c52e742a1fe0c9e5456061435487209f2466a79c04d9
 sql      volunteer_DB/01_tables/03_views.sql                          f476db69659dfd67c3c995e6261903b8610a5031a3d8d0f8adef1c1520cf55b1
 sql      volunteer_DB/02_routines/01_save_assigment_procedure.sql     26df9f571613ae28253e98e8a235e20919b5c8fb3c4f171607cc549ce6f4e692
-sql      volunteer_DB/02_routines/02_apporve_hours_procedures.sql     8c6a326a28f39984609ff119e2c88751dd68f697ff31266f049ac9e30e00fb33
+sql      volunteer_DB/02_routines/02_apporve_hours_procedures.sql     ad53ee3263b9d83c3b3278343373511557bfaf7bc4c37715da2ce5869cda386e
 sql      volunteer_DB/02_routines/03_indicator_function.sql           38c70669f08a323079a803609b00e450091bbed4812263745c4cb818d71bbc40
 sql      volunteer_DB/03_triggers/01_event_triggers.sql               3aee1c907e89302288942adfe7945fb9312600b20d058c3a85da16b36415b676
 sql      volunteer_DB/03_triggers/02_shift_triggers.sql               b2f1241baf923434fe5d3d2ef42b45b521e55cb0d5504ecd415fc9e0b2ef8434

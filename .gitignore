@@ -4,3 +4,7 @@
 build_all.sql
 
 logs/
+warehouse/*.duckdb
+warehouse/*.duckdb
+warehouse/*.duckdb
+warehouse/*.duckdb

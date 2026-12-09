@@ -29,6 +29,7 @@ GRANT EXECUTE ON PROCEDURE volunteer_db.SaveAssignment TO 'manager_role';
 GRANT SELECT ON volunteer_db.Shift TO 'manager_role';
 GRANT SELECT ON volunteer_db.Skill TO 'manager_role';
 GRANT SELECT, INSERT, UPDATE ON volunteer_db.StaffMember TO 'manager_role';
+GRANT SELECT ON volunteer_db.v_IndicatorValues TO 'manager_role';
 GRANT SELECT ON volunteer_db.v_ShiftDecoded TO 'manager_role';
 GRANT SELECT ON volunteer_db.Volunteer TO 'manager_role';
 GRANT SELECT ON volunteer_db.VolunteerHours TO 'manager_role';
