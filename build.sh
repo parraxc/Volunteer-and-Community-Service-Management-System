@@ -92,7 +92,7 @@ TOTAL=${#PATHS[@]}
 log "verifying $TOTAL manifest entries"
 bad=0
 for i in "${!PATHS[@]}"; do
-  case "${KINDS[$i]}" in sql|gen|check) ;; *) log "unknown kind '${KINDS[$i]}' for ${PATHS[$i]}"; bad=1 ;; esac
+  case "${KINDS[$i]}" in sql|gen|check|file) ;; *) log "unknown kind '${KINDS[$i]}' for ${PATHS[$i]}"; bad=1 ;; esac
   if [ "${HASHES[$i]}" = "GENERATED" ]; then continue; fi
   if [ ! -f "$ROOT/${PATHS[$i]}" ]; then
     log "MISSING   ${PATHS[$i]}"; bad=1; continue
@@ -132,6 +132,9 @@ for i in "${!PATHS[@]}"; do
   n=$((n + 1))
   kind="${KINDS[$i]}"; path="${PATHS[$i]}"
   case "$kind" in
+    file)
+      log "[$n/$TOTAL] input  $path (hash verified; not executed)"
+      ;;
     sql)
       mysql_run --database="$DB_NAME" --init-command="SET SESSION time_zone='+00:00'" \
         < "$ROOT/$path" >>"$LOG" 2>&1 \

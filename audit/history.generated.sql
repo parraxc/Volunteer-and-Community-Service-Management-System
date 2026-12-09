@@ -1,0 +1,2 @@
+-- GENERATED during build from the installed base-table definitions.
+-- Run audit/generate_history.sh; do not maintain this file by hand.
