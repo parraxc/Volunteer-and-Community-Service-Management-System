@@ -24,10 +24,21 @@ BEGIN
     DECLARE v_errno        INT;
     DECLARE v_text         VARCHAR(200);
     DECLARE v_msg          VARCHAR(128);
+    DECLARE v_audit_request CHAR(36) DEFAULT (UUID());
+    DECLARE v_audit_state CHAR(5);
+    DECLARE v_audit_errno INT;
+    DECLARE v_audit_message VARCHAR(1024);
 
     DECLARE EXIT HANDLER FOR 1205, 1213
     BEGIN
+        GET DIAGNOSTICS CONDITION 1 v_audit_state=RETURNED_SQLSTATE,
+            v_audit_errno=MYSQL_ERRNO,v_audit_message=MESSAGE_TEXT;
         ROLLBACK;
+        CALL RecordRejectedAttempt(v_audit_request,'SaveAssignment','VolunteerShift',
+            CAST(JSON_OBJECT('VolunteerID',p_VolunteerID,'ShiftID',p_ShiftID) AS CHAR),
+            v_audit_state,v_audit_errno,v_audit_message,
+            JSON_OBJECT('VolunteerID',p_VolunteerID,'ShiftID',p_ShiftID,'RequestedStatus',p_Status,'CheckInTime',p_CheckInTime,'CheckOutTime',p_CheckOutTime));
+        SET @audit_request_id=NULL;
         SIGNAL SQLSTATE '40001'
             SET MESSAGE_TEXT = 'Retry: another change was in progress, nothing was saved; run it again';
     END;
@@ -35,35 +46,71 @@ BEGIN
     DECLARE EXIT HANDLER FOR SQLSTATE '45100', SQLSTATE '45200', SQLSTATE '45300',
                              SQLSTATE '45400', SQLSTATE '45900'
     BEGIN
+        GET DIAGNOSTICS CONDITION 1 v_audit_state=RETURNED_SQLSTATE,
+            v_audit_errno=MYSQL_ERRNO,v_audit_message=MESSAGE_TEXT;
         ROLLBACK;
+        CALL RecordRejectedAttempt(v_audit_request,'SaveAssignment','VolunteerShift',
+            CAST(JSON_OBJECT('VolunteerID',p_VolunteerID,'ShiftID',p_ShiftID) AS CHAR),
+            v_audit_state,v_audit_errno,v_audit_message,
+            JSON_OBJECT('VolunteerID',p_VolunteerID,'ShiftID',p_ShiftID,'RequestedStatus',p_Status,'CheckInTime',p_CheckInTime,'CheckOutTime',p_CheckOutTime));
+        SET @audit_request_id=NULL;
         RESIGNAL;
     END;
 
     DECLARE EXIT HANDLER FOR 1062
     BEGIN
+        GET DIAGNOSTICS CONDITION 1 v_audit_state=RETURNED_SQLSTATE,
+            v_audit_errno=MYSQL_ERRNO,v_audit_message=MESSAGE_TEXT;
         ROLLBACK;
+        CALL RecordRejectedAttempt(v_audit_request,'SaveAssignment','VolunteerShift',
+            CAST(JSON_OBJECT('VolunteerID',p_VolunteerID,'ShiftID',p_ShiftID) AS CHAR),
+            v_audit_state,v_audit_errno,v_audit_message,
+            JSON_OBJECT('VolunteerID',p_VolunteerID,'ShiftID',p_ShiftID,'RequestedStatus',p_Status,'CheckInTime',p_CheckInTime,'CheckOutTime',p_CheckOutTime));
+        SET @audit_request_id=NULL;
         SIGNAL SQLSTATE '45200' SET MESSAGE_TEXT = 'Conflict: That record already exists';
     END;
 
     DECLARE EXIT HANDLER FOR 1452
     BEGIN
+        GET DIAGNOSTICS CONDITION 1 v_audit_state=RETURNED_SQLSTATE,
+            v_audit_errno=MYSQL_ERRNO,v_audit_message=MESSAGE_TEXT;
         ROLLBACK;
+        CALL RecordRejectedAttempt(v_audit_request,'SaveAssignment','VolunteerShift',
+            CAST(JSON_OBJECT('VolunteerID',p_VolunteerID,'ShiftID',p_ShiftID) AS CHAR),
+            v_audit_state,v_audit_errno,v_audit_message,
+            JSON_OBJECT('VolunteerID',p_VolunteerID,'ShiftID',p_ShiftID,'RequestedStatus',p_Status,'CheckInTime',p_CheckInTime,'CheckOutTime',p_CheckOutTime));
+        SET @audit_request_id=NULL;
         SIGNAL SQLSTATE '45100' SET MESSAGE_TEXT = 'Invalid: a referenced record does not exist';
     END;
 
     DECLARE EXIT HANDLER FOR 3819
     BEGIN
+        GET DIAGNOSTICS CONDITION 1 v_audit_state=RETURNED_SQLSTATE,
+            v_audit_errno=MYSQL_ERRNO,v_audit_message=MESSAGE_TEXT;
         ROLLBACK;
+        CALL RecordRejectedAttempt(v_audit_request,'SaveAssignment','VolunteerShift',
+            CAST(JSON_OBJECT('VolunteerID',p_VolunteerID,'ShiftID',p_ShiftID) AS CHAR),
+            v_audit_state,v_audit_errno,v_audit_message,
+            JSON_OBJECT('VolunteerID',p_VolunteerID,'ShiftID',p_ShiftID,'RequestedStatus',p_Status,'CheckInTime',p_CheckInTime,'CheckOutTime',p_CheckOutTime));
+        SET @audit_request_id=NULL;
         SIGNAL SQLSTATE '45100' SET MESSAGE_TEXT = 'Invalid: A value breaks a table rule (check constraint)';
     END;
 
     DECLARE EXIT HANDLER FOR SQLEXCEPTION
     BEGIN
-        GET DIAGNOSTICS CONDITION 1 v_errno = MYSQL_ERRNO, v_text = MESSAGE_TEXT;
+        GET DIAGNOSTICS CONDITION 1 v_audit_state=RETURNED_SQLSTATE,
+            v_audit_errno=MYSQL_ERRNO,v_audit_message=MESSAGE_TEXT;
         ROLLBACK;
-        SET v_msg = LEFT(CONCAT('Critical: Unexpected error ', v_errno, ': ', v_text), 128);
+        CALL RecordRejectedAttempt(v_audit_request,'SaveAssignment','VolunteerShift',
+            CAST(JSON_OBJECT('VolunteerID',p_VolunteerID,'ShiftID',p_ShiftID) AS CHAR),
+            v_audit_state,v_audit_errno,v_audit_message,
+            JSON_OBJECT('VolunteerID',p_VolunteerID,'ShiftID',p_ShiftID,'RequestedStatus',p_Status,'CheckInTime',p_CheckInTime,'CheckOutTime',p_CheckOutTime));
+        SET @audit_request_id=NULL;
+        SET v_msg = LEFT(CONCAT('Critical: Unexpected error ', v_audit_errno, ': ', v_audit_message), 128);
         SIGNAL SQLSTATE '45900' SET MESSAGE_TEXT = v_msg;
     END;
+
+    SET @audit_request_id=v_audit_request;
 
     SELECT StaffID, StaffRole INTO v_staff_id, v_staff_role
     FROM StaffMember
@@ -155,6 +202,7 @@ BEGIN
     WHERE vs.ShiftID = p_ShiftID AND s.HoldSeat = TRUE;
 
     COMMIT;
+    SET @audit_request_id=NULL;
 
     SELECT v_action AS Result, VolunteerID, ShiftID, StatusName, CheckInTime, CheckOutTime
     FROM VolunteerShift

@@ -4,8 +4,12 @@ sql      volunteer_DB/00_setup/account.sql                            dd5169b4f3
 sql      volunteer_DB/01_tables/01_tables.sql                         aabc1e16de92c33079e5caceb7d4afa43cec9d6a73aaf3c87afafc0b15562a52
 sql      volunteer_DB/01_tables/02_reference_data.sql                 57a616e0cc8496dc0d88c52e742a1fe0c9e5456061435487209f2466a79c04d9
 sql      volunteer_DB/01_tables/03_views.sql                          f476db69659dfd67c3c995e6261903b8610a5031a3d8d0f8adef1c1520cf55b1
-sql      volunteer_DB/02_routines/01_save_assigment_procedure.sql     26df9f571613ae28253e98e8a235e20919b5c8fb3c4f171607cc549ce6f4e692
-sql      volunteer_DB/02_routines/02_apporve_hours_procedures.sql     ad53ee3263b9d83c3b3278343373511557bfaf7bc4c37715da2ce5869cda386e
+sql      audit/00_infrastructure.sql                                  5953d552c46ef2b10cdabf759c3fd29b51916bc1aa25423bedc5873de688e8f4
+file     audit/generate_history.py                                    2f190c9bb2ad8ea6d57d7f9eef2332ce7d8fd4c52d3529ee60bb466928c7dae7
+gen      audit/generate_history.sh                                    8a6c8835f205f3324d771a519d9be132a1fb11d5307ac7b3281997a7709315b7
+sql      audit/history.generated.sql GENERATED
+sql      volunteer_DB/02_routines/01_save_assigment_procedure.sql     639524a1225f7e2d21470abef260d7d93917df1f8265ef3fab2fd72d858f1215
+sql      volunteer_DB/02_routines/02_apporve_hours_procedures.sql     382975ecc8e7135f2830be10adfd5aa9d1e0e53d60f14ef0955132aea367ed92
 sql      volunteer_DB/02_routines/03_indicator_function.sql           38c70669f08a323079a803609b00e450091bbed4812263745c4cb818d71bbc40
 sql      volunteer_DB/03_triggers/01_event_triggers.sql               3aee1c907e89302288942adfe7945fb9312600b20d058c3a85da16b36415b676
 sql      volunteer_DB/03_triggers/02_shift_triggers.sql               b2f1241baf923434fe5d3d2ef42b45b521e55cb0d5504ecd415fc9e0b2ef8434
@@ -16,6 +20,7 @@ sql      volunteer_DB/03_triggers/06_staffmember_triggers.sql         f72a483132
 sql      volunteer_DB/03_triggers/07_indicator_triggers.sql           1fbbcb917638ff0eb5fa8421a0d35dc93984867fff9ead5a46b5e9d3bd836d7d
 sql      volunteer_DB/04_seed/01_sample_data.sql                      9f171518f4bd8ebce7a977f5721bb115ace16eda93250cf54053d17da8afa484
 sql      volunteer_DB/07_security/01_definer_roles.sql                48b4f046c8726591bc66d9f931880eb4b0c4aa8354bf634130c3d3fee983632b
+sql      audit/02_read_access.sql                                     78afed6bb4190ca085a777eb07df403dcee92178b302643b5523818fc571739e
 gen      scripts/generate_roles.sh                                    4030d0d5fb470b476f26f102bdc999c4ae5e6c02de3aaa0b804bf09d50d1dc52
 sql      volunteer_DB/07_security/02_roles.generated.sql             GENERATED
 check    scripts/check_consistency.sql                                44014d3377a475d5ba36dde634f8e5bc13f07b8e6b361c768650868c7a7a0794

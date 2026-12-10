@@ -107,3 +107,6 @@ the new hash and rebuild:
 | `Access denied ... using password: NO` | The login file was not found. Check `~/.volunteer_build.cnf` or `BUILD_CNF` |
 | `mysql client not found` | Add the MySQL `bin` folder to PATH |
 | `check ... returned rows` | The grants and the data disagree. The rows printed say which |
+## Principle 2 audit work
+
+The local audit extension is documented in [audit/README.md](audit/README.md). It supplies generated per-table history and durable rejected-procedure logging. It has offline checks, but live MySQL verification and GUI integration are still pending.
