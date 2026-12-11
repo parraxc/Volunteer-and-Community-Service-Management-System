@@ -33,7 +33,7 @@ def source_metadata():
 class IntegrationContract(unittest.TestCase):
     def test_every_source_table_and_attribute(self):
         tables=source_metadata();sql,names=g.render('volunteer_db',tables)
-        self.assertEqual(len(tables),17)
+        self.assertEqual(len(tables),16)
         self.assertEqual(len(names),16)
         for name in names:
             self.assertIn('CREATE TABLE IF NOT EXISTS '+g.ident(name+'History'),sql)

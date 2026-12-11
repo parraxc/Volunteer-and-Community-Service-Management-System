@@ -6,7 +6,7 @@ INSERT INTO Role (RoleName, MysqlRole) VALUES
 INSERT INTO Asset (AssetName, AssetType) VALUES
     ('StaffMember','TABLE'), ('Event','TABLE'), ('Shift','TABLE'), ('Volunteer','TABLE'),
     ('Skill','TABLE'), ('VolunteerSkill','TABLE'), ('VolunteerShift','TABLE'),
-    ('VolunteerHours','TABLE'), ('AuditLog','TABLE'),
+    ('VolunteerHours','TABLE'),
     ('SaveAssignment','PROCEDURE'), ('ApproveHours','PROCEDURE');
 
 INSERT INTO RoleEntitlement (StaffRole, AssetName, Permission) VALUES
@@ -14,7 +14,7 @@ INSERT INTO RoleEntitlement (StaffRole, AssetName, Permission) VALUES
     ('Manager','Event','SELECT'), ('Manager','Event','INSERT'), ('Manager','Event','UPDATE'),
     ('Manager','Shift','SELECT'), ('Manager','Volunteer','SELECT'), ('Manager','Skill','SELECT'),
     ('Manager','VolunteerSkill','SELECT'), ('Manager','VolunteerShift','SELECT'),
-    ('Manager','VolunteerHours','SELECT'), ('Manager','AuditLog','SELECT'),
+    ('Manager','VolunteerHours','SELECT'),
     ('Event Coordinator','Event','SELECT'),
     ('Event Coordinator','Shift','SELECT'), ('Event Coordinator','Shift','INSERT'), ('Event Coordinator','Shift','UPDATE'),
     ('Event Coordinator','Volunteer','SELECT'), ('Event Coordinator','Volunteer','INSERT'), ('Event Coordinator','Volunteer','UPDATE'),

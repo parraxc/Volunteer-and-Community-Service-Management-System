@@ -1,8 +1,8 @@
 # volunteer_db build manifest v1
 # kind   path (from repo root)                                       sha256
 sql      volunteer_DB/00_setup/account.sql                            dd5169b4f3a8d7a9c8638835121dd7a166e8b6c09fed4c8e255c61ea2de9f736
-sql      volunteer_DB/01_tables/01_tables.sql                         aabc1e16de92c33079e5caceb7d4afa43cec9d6a73aaf3c87afafc0b15562a52
-sql      volunteer_DB/01_tables/02_reference_data.sql                 57a616e0cc8496dc0d88c52e742a1fe0c9e5456061435487209f2466a79c04d9
+sql      volunteer_DB/01_tables/01_tables.sql                         5fb9cf48d05ce3f92320e93b73a4a745d4b2594721adc1e02a37205a5a706c95
+sql      volunteer_DB/01_tables/02_reference_data.sql                 1ed881d64948df0c9b44e4ce6a35a781d6ec470a2a7ffd091275f5bb5d5e8156
 sql      volunteer_DB/01_tables/03_views.sql                          f476db69659dfd67c3c995e6261903b8610a5031a3d8d0f8adef1c1520cf55b1
 sql      audit/00_infrastructure.sql                                  5953d552c46ef2b10cdabf759c3fd29b51916bc1aa25423bedc5873de688e8f4
 file     audit/generate_history.py                                    2f190c9bb2ad8ea6d57d7f9eef2332ce7d8fd4c52d3529ee60bb466928c7dae7
@@ -15,9 +15,8 @@ sql      volunteer_DB/03_triggers/01_event_triggers.sql               3aee1c907e
 sql      volunteer_DB/03_triggers/02_shift_triggers.sql               b2f1241baf923434fe5d3d2ef42b45b521e55cb0d5504ecd415fc9e0b2ef8434
 sql      volunteer_DB/03_triggers/03_volunteershift_triggers.sql      84d5576c50b02e597cdc17f88ab69ee71234782d7a2548a98604bd251544d702
 sql      volunteer_DB/03_triggers/04_volunteerhours_triggers.sql      cb356cd9a1b6fb208ad3b23d4cda21b6130409d017f120cd1d1a225f95a0c145
-sql      volunteer_DB/03_triggers/05_auditlog_triggers.sql            f8eb5252c3ba6b9567d1312f3df3292687dd2d420b0ee7796d6c180b4b400066
-sql      volunteer_DB/03_triggers/06_staffmember_triggers.sql         f72a4831329c1e01f6976ef5c976d46def0f50a8dfcac8195be1003d5e076159
-sql      volunteer_DB/03_triggers/07_indicator_triggers.sql           1fbbcb917638ff0eb5fa8421a0d35dc93984867fff9ead5a46b5e9d3bd836d7d
+sql      volunteer_DB/03_triggers/05_staffmember_triggers.sql         f72a4831329c1e01f6976ef5c976d46def0f50a8dfcac8195be1003d5e076159
+sql      volunteer_DB/03_triggers/06_indicator_triggers.sql           1fbbcb917638ff0eb5fa8421a0d35dc93984867fff9ead5a46b5e9d3bd836d7d
 sql      volunteer_DB/04_seed/01_sample_data.sql                      9f171518f4bd8ebce7a977f5721bb115ace16eda93250cf54053d17da8afa484
 sql      volunteer_DB/07_security/01_definer_roles.sql                48b4f046c8726591bc66d9f931880eb4b0c4aa8354bf634130c3d3fee983632b
 sql      audit/02_read_access.sql                                     78afed6bb4190ca085a777eb07df403dcee92178b302643b5523818fc571739e
