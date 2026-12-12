@@ -1,8 +1,15 @@
 #!/usr/bin/env bash
 # build.sh - the single entry point that builds volunteer_db from manifest.txt.
 #
-#   ./build.sh             build; refuses if the database already exists
-#   ./build.sh --rebuild   drop the existing database first, then build
+#   ./build.sh                     build; refuses if the database already exists
+#   ./build.sh --rebuild           drop the existing database first, then build
+#   ./build.sh --tag v1.0 --rebuild
+#                                  RELEASE BUILD: check out exactly the commit the tag
+#                                  points to (into a throwaway clean worktree, your own
+#                                  working tree is ignored), build from it, then run that
+#                                  checkout's scripts/verify_live.sh against the result.
+#                                  Logs are copied into ./logs/ and name the tag and SHA.
+#   --no-verify                    with --tag: build only, skip the verification suite
 #
 # Connection: set BUILD_CNF to an option file (outside the repo) holding
 #   [client]
@@ -17,19 +24,27 @@ cd "$ROOT"
 DB_NAME="volunteer_db"      # fixed: the SQL files refer to volunteer_db by name
 MANIFEST="$ROOT/manifest.txt"
 REBUILD=0
+TAG_REQ=""
+DO_VERIFY=1
 
 usage() {
-  echo "usage: ./build.sh [--rebuild]"
-  echo "  (no flag)   build volunteer_db; stop if it already exists"
-  echo "  --rebuild   drop volunteer_db first, then build"
+  echo "usage: ./build.sh [--rebuild] [--tag NAME [--no-verify]]"
+  echo "  (no flag)    build volunteer_db; stop if it already exists"
+  echo "  --rebuild    drop volunteer_db first, then build"
+  echo "  --tag NAME   release build: build and verify exactly the commit tag NAME points to"
+  echo "  --no-verify  with --tag: skip the verification suite"
 }
 
-for arg in "$@"; do
-  case "$arg" in
-    --rebuild)  REBUILD=1 ;;
-    -h|--help)  usage; exit 0 ;;
-    *)          echo "unknown option: $arg" >&2; usage >&2; exit 2 ;;
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --rebuild)   REBUILD=1 ;;
+    --tag)       [ $# -ge 2 ] || { echo "--tag needs a tag name" >&2; usage >&2; exit 2; }
+                 TAG_REQ="$2"; shift ;;
+    --no-verify) DO_VERIFY=0 ;;
+    -h|--help)   usage; exit 0 ;;
+    *)           echo "unknown option: $1" >&2; usage >&2; exit 2 ;;
   esac
+  shift
 done
 
 command -v mysql >/dev/null 2>&1 || {
@@ -37,6 +52,94 @@ command -v mysql >/dev/null 2>&1 || {
   echo "On macOS try: export PATH=\"\$PATH:/usr/local/mysql/bin\"" >&2
   exit 2
 }
+
+# ---------------------------------------------------------------------------
+# Release build: the tag is the input. Check out that exact commit somewhere
+# clean, build with the tag's own files, verify with the tag's own suite.
+# ---------------------------------------------------------------------------
+if [ -n "$TAG_REQ" ]; then
+  git rev-parse --git-dir >/dev/null 2>&1 || { echo "--tag needs a git checkout" >&2; exit 2; }
+  TAG_COMMIT="$(git rev-parse -q --verify "refs/tags/$TAG_REQ^{commit}")" \
+    || { echo "tag '$TAG_REQ' does not exist (git tag -a $TAG_REQ -m '...')" >&2; exit 2; }
+  TAG_TYPE="$(git cat-file -t "refs/tags/$TAG_REQ")"      # "tag" = annotated, "commit" = lightweight
+  HEAD_COMMIT="$(git rev-parse HEAD)"
+
+  mkdir -p "$ROOT/logs"
+  RSTAMP="$(date +%Y%m%d_%H%M%S)"
+  RLOG="$ROOT/logs/release_${TAG_REQ}_${RSTAMP}.log"
+  WT_PARENT="$(mktemp -d "${TMPDIR:-/tmp}/volunteer_release.XXXXXX")"
+  WT="$WT_PARENT/src"
+  cleanup_release() {
+    git -C "$ROOT" worktree remove --force "$WT" >/dev/null 2>&1 || true
+    git -C "$ROOT" worktree prune >/dev/null 2>&1 || true
+    rm -rf "$WT_PARENT"
+  }
+  trap cleanup_release EXIT
+
+  release() {
+    echo "RELEASE BUILD"
+    echo "tag:       $TAG_REQ ($([ "$TAG_TYPE" = tag ] && echo annotated || echo lightweight))"
+    echo "commit:    $TAG_COMMIT"
+    if [ "$HEAD_COMMIT" = "$TAG_COMMIT" ]; then
+      echo "HEAD:      same commit as the tag"
+    else
+      echo "HEAD:      $HEAD_COMMIT (not the tag; this run ignores your working tree and builds the tag)"
+    fi
+
+    git worktree add --detach "$WT" "$TAG_COMMIT" >/dev/null 2>&1 \
+      || { echo "could not check out the tag"; return 1; }
+    echo "checkout:  clean worktree of the tag (removed afterwards)"
+    [ -f "$WT/build.sh" ] || { echo "the tag has no build.sh"; return 1; }
+
+    local bargs=() brc=0 vrc=0
+    [ "$REBUILD" -eq 1 ] && bargs+=(--rebuild)
+
+    echo
+    echo "== build (the tag's own build.sh and manifest)"
+    ( cd "$WT" && bash ./build.sh ${bargs[@]+"${bargs[@]}"} ) || brc=$?
+
+    local vlog=""
+    if [ "$brc" -eq 0 ] && [ "$DO_VERIFY" -eq 1 ]; then
+      echo
+      echo "== verify (the tag's own scripts/verify_live.sh)"
+      if [ -f "$WT/scripts/verify_live.sh" ]; then
+        ( cd "$WT" && bash scripts/verify_live.sh --no-build ) || vrc=$?
+      else
+        echo "the tag has no scripts/verify_live.sh"; vrc=3
+      fi
+    fi
+
+    # keep the logs: the worktree is about to be deleted
+    local f
+    for f in "$WT"/logs/*.log; do
+      [ -f "$f" ] && cp "$f" "$ROOT/logs/" && vlog="$vlog $(basename "$f")"
+    done
+
+    echo
+    echo "== release evidence"
+    echo "tag:        $TAG_REQ"
+    echo "commit:     $TAG_COMMIT"
+    echo "logs:      $vlog"
+    local res clean
+    res="$(grep -h '^RESULT:' "$WT"/logs/verify_*.log 2>/dev/null | tail -1 || true)"
+    clean="$(grep -h '^worktree:' "$WT"/logs/verify_*.log 2>/dev/null | tail -1 || true)"
+    [ -n "$res" ]   && echo "verify:     ${res#RESULT: }"
+    [ -n "$clean" ] && echo "checkout:   ${clean#worktree: }"
+    if [ "$brc" -ne 0 ]; then echo "STATUS:     BUILD FAILED"; return 1; fi
+    if [ "$DO_VERIFY" -eq 0 ]; then echo "STATUS:     built (verification skipped)"; return 0; fi
+    if [ "$vrc" -ne 0 ]; then echo "STATUS:     VERIFICATION FAILED"; return 1; fi
+    echo "STATUS:     RELEASE OK"
+    return 0
+  }
+
+  set +e
+  release 2>&1 | tee "$RLOG"
+  rc="${PIPESTATUS[0]}"
+  set -e
+  echo "release log: $RLOG"
+  exit "$rc"
+fi
+
 [ -f "$MANIFEST" ] || { echo "manifest.txt not found" >&2; exit 2; }
 
 sha() {

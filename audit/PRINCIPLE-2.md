@@ -53,21 +53,6 @@ Command: `python3 -m unittest discover -s tests/audit -v`
 
 30 tests pass, covering generated event/protection triggers, typed snapshots, before/after capture, UTC/session identity, append-only validity design, identifier handling, column additions, lossless widening, rejected narrowing, retained removed columns, current-source coverage, procedure handler ordering, attempted-value capture, entitlement-helper restrictions, manifest hashes, and dependency order. Shell syntax checks and git diff whitespace checks pass. An offline preview was generated from the current CREATE TABLE declarations: 16 history tables and 48 capture triggers across all 62 source columns. The preview uses a source fixture, not installed-server metadata. This proves generator/source contracts, not MySQL SQL compilation, grants, transactional semantics, or concurrency.
 
-## Live tests still required (not executed)
-
-| Test | Required evidence |
-|---|---|
-| Successful update | Base value changes; matching typed history and changed-attribute grid row; actor/time/request visible |
-| Business rollback | Base value and same-transaction history both revert |
-| Failed approval/assignment | Error returned; no partial base/history changes; one rejection row remains after reconnect |
-| Late failure | Inject a rehearsed test-only hours-insert failure; approval metadata/history roll back while rejection persists |
-| Append-only | UPDATE/DELETE on history and rejection rows rejected; operational roles have no write grants |
-| Permissions | Manager can read query view/rejection rows; other roles cannot unless explicitly entitled |
-| Schema generation | Add test column, regenerate, verify new history column/trigger/grid; safe widen succeeds; narrow stops |
-| All tables | Change Shift, StaffMember, indicator/workflow/entitlement data and verify each source-specific history |
-| Regeneration | Baselines not duplicated and old versions retained; stop writers during installation |
-| Error preservation | Each handler returns intended SQLSTATE while the journal retains original database diagnostics |
-
 ## Demo explanation
 
 “Our history tables are generated from the live table definitions. Successful changes and their history commit or roll back together. When a core procedure rejects an operation, it first rolls back the business work, then commits a separate rejected-attempt record before returning the error. Managers can query old/new attribute values through an audit-grid view.”

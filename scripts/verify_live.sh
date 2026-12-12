@@ -1,0 +1,251 @@
+#!/usr/bin/env bash
+# Live verification suite: audit history, workflow errors, error preservation, permissions.
+# Runs against a clean rebuild and writes an evidence log tied to the commit.
+#
+#   ./scripts/verify_live.sh                 rebuild volunteer_db, then run every check
+#   ./scripts/verify_live.sh --no-build      run against the current database (must be freshly built)
+#   ./scripts/verify_live.sh --with-schema   also run the schema-change tests (ends with another rebuild)
+#
+# WARNING: without --no-build this runs ./build.sh --rebuild, which drops volunteer_db.
+#
+# Login files (all outside the repository, chmod 600):
+#   ~/.volunteer_build.cnf         build/admin account
+#   ~/.volunteer_test_mgr.cnf      mgr_test
+#   ~/.volunteer_test_coord1.cnf   coord_test1
+#   ~/.volunteer_test_staff.cnf    staff_test
+set -uo pipefail
+
+ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$ROOT_DIR"
+
+BUILD=1
+SCHEMA=0
+for a in "$@"; do
+  case "$a" in
+    --no-build)    BUILD=0 ;;
+    --with-schema) SCHEMA=1 ;;
+    *) echo "usage: $0 [--no-build] [--with-schema]" >&2; exit 2 ;;
+  esac
+done
+
+BUILD_CNF="${BUILD_CNF:-$HOME/.volunteer_build.cnf}"
+CNF_MGR="${TEST_CNF_MGR:-$HOME/.volunteer_test_mgr.cnf}"
+CNF_COORD="${TEST_CNF_COORD1:-$HOME/.volunteer_test_coord1.cnf}"
+CNF_STAFF="${TEST_CNF_STAFF:-$HOME/.volunteer_test_staff.cnf}"
+export BUILD_CNF
+
+for f in "$BUILD_CNF" "$CNF_MGR" "$CNF_COORD" "$CNF_STAFF"; do
+  [ -f "$f" ] || { echo "missing login file: $f" >&2; exit 2; }
+done
+command -v mysql >/dev/null 2>&1 || { echo "mysql client not found" >&2; exit 2; }
+command -v python3 >/dev/null 2>&1 || { echo "python3 not found" >&2; exit 2; }
+
+# Re-run ourselves once so everything is written to the evidence log
+# and the real exit status is kept.
+if [ -z "${VERIFY_LOGGING:-}" ]; then
+  mkdir -p logs
+  export VERIFY_LOGGING=1
+  export VERIFY_LOG="logs/verify_$(date +%Y%m%d_%H%M%S).log"
+  "$0" "$@" 2>&1 | tee "$VERIFY_LOG"
+  exit "${PIPESTATUS[0]}"
+fi
+
+PASS=0
+FAIL=0
+ok()  { printf 'PASS  %s\n' "$1"; PASS=$((PASS + 1)); }
+bad() { printf 'FAIL  %s   (%s)\n' "$1" "$2"; FAIL=$((FAIL + 1)); }
+eq()  { if [ "$2" = "$3" ]; then ok "$1"; else bad "$1" "expected [$3], got [$2]"; fi; }
+has() { case "$2" in *"$3"*) ok "$1" ;; *) bad "$1" "expected to contain [$3], got [$2]" ;; esac; }
+
+root_q()   { mysql --defaults-extra-file="$BUILD_CNF" -N -B volunteer_db -e "$1" 2>&1; }
+as_q()     { mysql --defaults-extra-file="$1" -N -B volunteer_db -e "$2" 2>&1; }
+sqlstate() { printf '%s\n' "$1" | sed -n 's/^ERROR [0-9]* (\([0-9A-Za-z]*\)).*/\1/p' | head -1; }
+mgr_st()   { sqlstate "$(as_q "$CNF_MGR" "$1")"; }
+works()    { local o; o="$(as_q "$2" "$3")"; case "$o" in *ERROR*) bad "$1" "$o" ;; *) ok "$1" ;; esac; }
+denied()   { eq "$1" "$(sqlstate "$(as_q "$2" "$3")")" "42000"; }
+
+summary() {
+  echo
+  echo "RESULT: $PASS passed, $FAIL failed"
+  echo "log:    ${VERIFY_LOG:-}"
+  [ "$FAIL" -eq 0 ]
+}
+
+# Make sure a leftover test trigger can never survive this script.
+trap 'mysql --defaults-extra-file="$BUILD_CNF" volunteer_db -e "DROP TRIGGER IF EXISTS zz_test_fail" >/dev/null 2>&1' EXIT
+
+echo "verify_live started $(date '+%Y-%m-%d %H:%M:%S %z')"
+echo "commit:   $(git rev-parse HEAD)"
+if [ -n "$(git status --porcelain)" ]; then
+  echo "worktree: DIRTY (this evidence is not tied to a clean commit)"
+else
+  echo "worktree: clean"
+fi
+echo "mode:     build=$BUILD schema-tests=$SCHEMA"
+
+# ---------------------------------------------------------------- build
+if [ "$BUILD" -eq 1 ]; then
+  echo
+  echo "== build"
+  if ./build.sh --rebuild > /tmp/verify_build.out 2>&1; then
+    tail -3 /tmp/verify_build.out
+    ok "clean rebuild"
+  else
+    cat /tmp/verify_build.out
+    bad "clean rebuild" "build.sh failed"
+    summary
+    exit 1
+  fi
+fi
+echo "server:   $(root_q 'SELECT VERSION()')"
+
+echo
+echo "== logins"
+has "login mgr_test"    "$(as_q "$CNF_MGR"   'SELECT USER()')" "mgr_test"
+has "login coord_test1" "$(as_q "$CNF_COORD" 'SELECT USER()')" "coord_test1"
+has "login staff_test"  "$(as_q "$CNF_STAFF" 'SELECT USER()')" "staff_test"
+
+# ------------------------------------------------------------ structure
+echo
+echo "== structure: history exists for every table"
+tables="$(root_q "SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA='volunteer_db' AND TABLE_TYPE='BASE TABLE' AND TABLE_NAME NOT LIKE '%History' AND TABLE_NAME <> 'AuditRejectedAttempt' ORDER BY TABLE_NAME")"
+n="$(printf '%s\n' "$tables" | grep -c .)"
+eq "a history table for every audited base table ($n)" \
+   "$(root_q "SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA='volunteer_db' AND TABLE_TYPE='BASE TABLE' AND TABLE_NAME LIKE '%History'")" "$n"
+eq "5 audit triggers per table" \
+   "$(root_q "SELECT COUNT(*) FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA='volunteer_db' AND TRIGGER_NAME LIKE 'ah\\_%'")" "$((n * 5))"
+for t in $tables; do
+  base="$(root_q "SELECT COUNT(*) FROM \`$t\`")"
+  hist="$(root_q "SELECT COUNT(DISTINCT AuditRecordKey) FROM \`${t}History\`")"
+  eq "coverage $t: audited records = rows" "$hist" "$base"
+done
+
+# ------------------------------------------------------ T1, T2, T4a
+echo
+echo "== T1 success path: a change is captured"
+h0="$(root_q "SELECT COUNT(*) FROM SkillHistory")"
+root_q "UPDATE Skill SET SkillName = CONCAT(SkillName,'*') WHERE SkillCode = 1" > /dev/null
+h1="$(root_q "SELECT COUNT(*) FROM SkillHistory")"
+eq "T1 one update adds exactly one history row" "$((h1 - h0))" "1"
+has "T1 audit trail shows the new value" \
+    "$(root_q "SELECT CONCAT(OldValue,' > ',NewValue) FROM v_AuditTrail WHERE EntityName='Skill' AND Operation='UPDATE' AND AttributeName='SkillName' ORDER BY ChangedAt DESC, VersionId DESC LIMIT 1")" "First Aid*"
+root_q "UPDATE Skill SET SkillName = 'First Aid' WHERE SkillCode = 1" > /dev/null
+
+echo
+echo "== T2 rollback removes the change and its history together"
+out="$(root_q "SELECT COUNT(*) INTO @h FROM SkillHistory; START TRANSACTION; UPDATE Skill SET SkillName = CONCAT(SkillName,'!') WHERE SkillCode = 1; SELECT COUNT(*) - @h FROM SkillHistory; ROLLBACK; SELECT COUNT(*) - @h FROM SkillHistory; SELECT SkillName FROM Skill WHERE SkillCode = 1;")"
+eq "T2 history row inside transaction / after rollback / name unchanged" "$(printf '%s' "$out" | tr '\n' ' ')" "1 0 First Aid"
+
+echo
+echo "== T4a history rows cannot be changed (even by the admin account)"
+eq "T4a UPDATE on a history row refused" "$(sqlstate "$(root_q "UPDATE SkillHistory SET SkillName='x' WHERE AuditVersionId = 1")")" "45900"
+eq "T4a DELETE on a history row refused" "$(sqlstate "$(root_q "DELETE FROM SkillHistory WHERE AuditVersionId = 1")")" "45900"
+
+# ------------------------------------------------- procedure errors
+echo
+echo "== procedure errors (what the caller receives)"
+J0="$(root_q "SELECT COUNT(*) FROM AuditRejectedAttempt")"
+eq "E1 unknown volunteer -> not_found 45300"   "$(mgr_st "CALL SaveAssignment(99999,1,'Scheduled',NULL,NULL)")" "45300"
+eq "E2 unknown shift -> not_found 45300"       "$(mgr_st "CALL SaveAssignment(1,99999,'Scheduled',NULL,NULL)")" "45300"
+eq "E3 unknown status -> invalid 45100"        "$(mgr_st "CALL SaveAssignment(1,1,'Nonsense',NULL,NULL)")" "45100"
+out="$(as_q "$CNF_MGR" "SELECT StartDateTime, EndDateTime INTO @s, @e FROM Shift WHERE ShiftID = 9; CALL SaveAssignment(1,9,'Completed',@s,@e);")"
+has "setup: manager completes assignment 1/9" "$out" "Completed"
+eq "E4 backward transition -> conflict 45200"  "$(mgr_st "CALL SaveAssignment(1,9,'Scheduled',NULL,NULL)")" "45200"
+eq "E5 approving a Scheduled assignment -> conflict 45200" "$(mgr_st "CALL ApproveHours(2,3)")" "45200"
+out="$(as_q "$CNF_MGR" "SELECT StartDateTime, EndDateTime INTO @s, @e FROM Shift WHERE ShiftID = 9; CALL SaveAssignment(2,9,'Completed',@s,@e);")"
+has "setup: manager completes assignment 2/9" "$out" "Completed"
+eq "E6 coordinator of another event -> forbidden 45400" "$(sqlstate "$(as_q "$CNF_COORD" "CALL ApproveHours(2,9)")")" "45400"
+
+echo
+echo "== rejection journal"
+J1="$(root_q "SELECT COUNT(*) FROM AuditRejectedAttempt")"
+eq "every refused procedure call was journaled (E1-E6)" "$((J1 - J0))" "6"
+eq "journal names the acting person for a forbidden call" \
+   "$(root_q "SELECT HumanActor FROM AuditRejectedAttempt WHERE ReturnedSQLState='45400' ORDER BY AttemptID DESC LIMIT 1")" "coord_test1"
+eq "T4b journal UPDATE refused" "$(sqlstate "$(root_q "UPDATE AuditRejectedAttempt SET ErrorMessage='x' WHERE AttemptID = 1")")" "45900"
+eq "T4b journal DELETE refused" "$(sqlstate "$(root_q "DELETE FROM AuditRejectedAttempt WHERE AttemptID = 1")")" "45900"
+
+# ----------------------------------------- late failure, catch-all
+echo
+echo "== late failure and unexpected error"
+counts() { root_q "SELECT CONCAT((SELECT COUNT(*) FROM VolunteerShiftHistory),'/',(SELECT COUNT(*) FROM VolunteerHoursHistory))"; }
+inject() {
+  root_q "DROP TRIGGER IF EXISTS zz_test_fail" > /dev/null
+  root_q "CREATE TRIGGER zz_test_fail BEFORE INSERT ON VolunteerHours FOR EACH ROW SIGNAL SQLSTATE '$1' SET MYSQL_ERRNO = $2, MESSAGE_TEXT = '$3'"
+}
+
+before="$(counts)"
+R0="$(root_q "SELECT COUNT(*) FROM AuditRejectedAttempt")"
+inject 45900 1644 "injected test failure" > /dev/null
+out="$(as_q "$CNF_MGR" "CALL ApproveHours(1,9)")"
+eq "T-late failure after rows changed -> critical 45900" "$(sqlstate "$out")" "45900"
+root_q "DROP TRIGGER zz_test_fail" > /dev/null
+eq "T-late approval columns rolled back" \
+   "$(root_q "SELECT CONCAT(IFNULL(ApprovedBy,'null'),'/',IFNULL(ApprovedAt,'null')) FROM VolunteerShift WHERE VolunteerID=1 AND ShiftID=9")" "null/null"
+eq "T-late no partial history rows (shift/hours)" "$(counts)" "$before"
+eq "T-late the rejection survived the rollback" "$(($(root_q "SELECT COUNT(*) FROM AuditRejectedAttempt") - R0))" "1"
+
+inject HY000 1999 boom > /dev/null
+out="$(as_q "$CNF_MGR" "CALL ApproveHours(1,9)")"
+eq  "E7 unexpected error -> caller gets critical 45900" "$(sqlstate "$out")" "45900"
+has "E7 caller message carries the original errno" "$out" "Unexpected error 1999"
+root_q "DROP TRIGGER zz_test_fail" > /dev/null
+eq "E7 journal keeps the original diagnostics" \
+   "$(root_q "SELECT CONCAT(ReturnedSQLState,'/',MysqlErrno,'/',ErrorMessage) FROM AuditRejectedAttempt ORDER BY AttemptID DESC LIMIT 1")" "HY000/1999/boom"
+
+out="$(as_q "$CNF_MGR" "CALL ApproveHours(1,9)")"
+has "control: approval succeeds once the fault is removed" "$out" "2.00"
+if [ "$(counts)" != "$before" ]; then ok "control: approval wrote its history rows"; else bad "control: approval wrote its history rows" "counts unchanged: $(counts)"; fi
+
+# ------------------------------------------------------- permissions
+echo
+echo "== permissions"
+works  "P1 manager reads v_AuditTrail"                "$CNF_MGR"   "SELECT COUNT(*) FROM v_AuditTrail"
+works  "P2 manager reads the rejection journal"       "$CNF_MGR"   "SELECT COUNT(*) FROM AuditRejectedAttempt"
+denied "P3 manager cannot read history tables directly" "$CNF_MGR" "SELECT COUNT(*) FROM SkillHistory"
+denied "P4 manager cannot call the journal helper"    "$CNF_MGR"   "CALL RecordRejectedAttempt(UUID(),'a','b','c','45000',1,'m',JSON_OBJECT())"
+denied "P5 coordinator cannot read the audit trail"   "$CNF_COORD" "SELECT COUNT(*) FROM v_AuditTrail"
+denied "P6 coordinator cannot read the journal"       "$CNF_COORD" "SELECT COUNT(*) FROM AuditRejectedAttempt"
+denied "P7 staff cannot read the audit trail"         "$CNF_STAFF" "SELECT COUNT(*) FROM v_AuditTrail"
+denied "P8 staff cannot read the journal"             "$CNF_STAFF" "SELECT COUNT(*) FROM AuditRejectedAttempt"
+
+# ----------------------------------------------------- schema changes
+if [ "$SCHEMA" -eq 1 ]; then
+  echo
+  echo "== schema changes (ends with a rebuild)"
+  rm -f /tmp/verify_add.sql /tmp/verify_widen.sql /tmp/verify_narrow.sql
+  H0="$(shasum -a 256 audit/history.generated.sql | cut -d' ' -f1)"
+  RB="$(root_q "SELECT COUNT(*) FROM RoleHistory WHERE AuditOperation='BASELINE'")"
+  SV="$(root_q "SELECT COUNT(*) FROM SkillHistory")"
+
+  root_q "ALTER TABLE Skill ADD COLUMN TestNote VARCHAR(20) NULL" > /dev/null
+  python3 audit/generate_history.py --output /tmp/verify_add.sql > /dev/null 2>&1
+  eq  "S1 generator accepts a new base column (exit code)" "$?" "0"
+  has "S1 generator plans ADD COLUMN on the history table" "$(grep 'ALTER TABLE `SkillHistory`' /tmp/verify_add.sql 2>/dev/null)" 'ADD COLUMN `TestNote`'
+  mysql --defaults-extra-file="$BUILD_CNF" volunteer_db < /tmp/verify_add.sql
+  root_q "UPDATE Skill SET TestNote = 'hello' WHERE SkillCode = 1" > /dev/null
+  has "S1 the new column is captured in the audit trail" \
+      "$(root_q "SELECT CONCAT(OldValue,' > ',NewValue) FROM v_AuditTrail WHERE EntityName='Skill' AND AttributeName='TestNote' ORDER BY ChangedAt DESC LIMIT 1")" "hello"
+  eq "S2 regeneration does not duplicate baseline rows" "$(root_q "SELECT COUNT(*) FROM RoleHistory WHERE AuditOperation='BASELINE'")" "$RB"
+  eq "S2 old versions are retained (only the new update added)" "$(($(root_q "SELECT COUNT(*) FROM SkillHistory") - SV))" "1"
+
+  root_q "ALTER TABLE Skill MODIFY COLUMN TestNote VARCHAR(40) NULL" > /dev/null
+  python3 audit/generate_history.py --output /tmp/verify_widen.sql > /dev/null 2>&1
+  eq "S3 widening is accepted (exit code)" "$?" "0"
+  mysql --defaults-extra-file="$BUILD_CNF" volunteer_db < /tmp/verify_widen.sql
+  eq "S3 history column widened to match" \
+     "$(root_q "SELECT COLUMN_TYPE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA='volunteer_db' AND TABLE_NAME='SkillHistory' AND COLUMN_NAME='TestNote'")" "varchar(40)"
+
+  root_q "ALTER TABLE Skill MODIFY COLUMN TestNote VARCHAR(10) NULL" > /dev/null
+  python3 audit/generate_history.py --output /tmp/verify_narrow.sql > /dev/null 2>&1
+  eq "S4 narrowing is refused (non-zero exit code)" "$?" "1"
+  if [ ! -e /tmp/verify_narrow.sql ]; then ok "S4 no SQL was generated for the narrowing"; else bad "S4 no SQL was generated for the narrowing" "file exists"; fi
+
+  ./build.sh --rebuild > /tmp/verify_rebuild.out 2>&1
+  eq "S5 rebuild succeeds" "$?" "0"
+  eq "S5 rebuild regenerates the identical audit file" "$(shasum -a 256 audit/history.generated.sql | cut -d' ' -f1)" "$H0"
+  echo "note: the warehouse is now out of date; run ./warehouse/warehouse.sh build --rebuild"
+fi
+
+summary
+exit $((FAIL > 0))

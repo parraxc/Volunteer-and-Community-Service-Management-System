@@ -2,9 +2,9 @@
 # kind   path (from repo root)                                       sha256
 sql      volunteer_DB/00_setup/account.sql                            dd5169b4f3a8d7a9c8638835121dd7a166e8b6c09fed4c8e255c61ea2de9f736
 sql      volunteer_DB/01_tables/01_tables.sql                         5fb9cf48d05ce3f92320e93b73a4a745d4b2594721adc1e02a37205a5a706c95
-sql      volunteer_DB/01_tables/02_reference_data.sql                 1ed881d64948df0c9b44e4ce6a35a781d6ec470a2a7ffd091275f5bb5d5e8156
+sql      volunteer_DB/01_tables/02_reference_data.sql                 ae70057b56b29f062e9d621a69c7b5ec88de0fa8fc6ce433e6779a1b287b54ad
 sql      volunteer_DB/01_tables/03_views.sql                          f476db69659dfd67c3c995e6261903b8610a5031a3d8d0f8adef1c1520cf55b1
-sql      audit/00_infrastructure.sql                                  5953d552c46ef2b10cdabf759c3fd29b51916bc1aa25423bedc5873de688e8f4
+sql      audit/00_infrastructure.sql                                  fdaac9c8b4d9a17f614e5edb0c13b6452f70fdcfa016782729ac2e02bfef7409
 file     audit/generate_history.py                                    2f190c9bb2ad8ea6d57d7f9eef2332ce7d8fd4c52d3529ee60bb466928c7dae7
 gen      audit/generate_history.sh                                    8a6c8835f205f3324d771a519d9be132a1fb11d5307ac7b3281997a7709315b7
 sql      audit/history.generated.sql GENERATED

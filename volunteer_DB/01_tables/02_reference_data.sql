@@ -21,12 +21,12 @@ INSERT INTO RoleEntitlement (StaffRole, AssetName, Permission) VALUES
     ('Event Coordinator','Skill','SELECT'), ('Event Coordinator','Skill','INSERT'), ('Event Coordinator','Skill','UPDATE'),
     ('Event Coordinator','VolunteerSkill','SELECT'), ('Event Coordinator','VolunteerSkill','INSERT'), ('Event Coordinator','VolunteerSkill','UPDATE'),
     ('Event Coordinator','VolunteerShift','SELECT'), ('Event Coordinator','VolunteerHours','SELECT'),
-    ('Event Coordinator','SaveAssignment','EXECUTE'),
     ('Staff Member','Event','SELECT'), ('Staff Member','Shift','SELECT'), ('Staff Member','Volunteer','SELECT'),
     ('Staff Member','Skill','SELECT'), ('Staff Member','VolunteerSkill','SELECT'), ('Staff Member','VolunteerShift','SELECT');
 
 INSERT INTO RoleEntitlement (StaffRole, AssetName, Permission, Scope)
-VALUES ('Event Coordinator','ApproveHours','EXECUTE','OWN_EVENTS');
+VALUES ('Event Coordinator','ApproveHours','EXECUTE','OWN_EVENTS'),
+('Event Coordinator','SaveAssignment','EXECUTE','OWN_EVENTS');
 
 INSERT INTO AssignmentStatus (StatusName,HoldSeat,IsInitial,ExpectsCheckIn,ExpectsCheckOut,RequiresFullShift,SetByEvent) VALUES
   ('Scheduled',   TRUE,  TRUE,  FALSE, FALSE, FALSE, NULL),

@@ -2,6 +2,11 @@
 -- trigger that participates in the transaction it is trying to survive.
 CREATE USER IF NOT EXISTS 'volunteer_audit'@'localhost' ACCOUNT LOCK;
 ALTER USER 'volunteer_audit'@'localhost' ACCOUNT LOCK;
+-- The audit account is locked and only defines the audit views. On macOS MySQL
+-- (lower_case_table_names=2) its table-level grants were not enough once a view
+-- filters or orders by a history-table column (error 1356 for non-root callers),
+-- so it also gets database-level SELECT. It still cannot log in.
+GRANT SELECT ON volunteer_db.* TO 'volunteer_audit'@'localhost';
 
 CREATE TABLE IF NOT EXISTS AuditRejectedAttempt (
     AttemptID BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,

@@ -67,6 +67,49 @@ MySQL (ODS)  --load-->  warehouse.duckdb  --report-->  reporting.duckdb  --pull-
    grants from the `RoleEntitlement` table and applies them.
 7. Runs `scripts/check_consistency.sql`. The build fails if the grants and the data disagree.
 
+## Releases: a tag is a build input
+
+A tag only counts as a release if the build takes it as input and proves it.
+
+```bash
+git tag -a v1.0 -m "Final release"
+./build.sh --tag v1.0 --rebuild
+```
+
+What this does:
+
+1. Checks that the tag exists, then checks out exactly that commit into a
+   temporary clean worktree. Your own working tree is ignored, so uncommitted
+   changes cannot leak into a release.
+2. Builds `volunteer_db` using that checkout's own `build.sh` and `manifest.txt`
+   (the same hash-verified build as a normal run).
+3. Runs that checkout's `scripts/verify_live.sh --no-build` against the result.
+4. Copies the logs into `logs/` and writes `logs/release_<tag>_<time>.log`,
+   which records the tag, the full commit SHA, the verification counts and
+   whether the checkout was clean. It exits non-zero if the build or the
+   verification fails.
+
+Add `--no-verify` to build the tag without running the suite.
+
+`--rebuild` drops `volunteer_db`, exactly as in a normal build.
+
+### Evidence
+
+The evidence for a release is the set of logs from its tagged run, copied to
+`docs/evidence/` and committed after the tag. Each log records the tagged
+commit, so the counts submitted are the counts for the release. Only files
+under `docs/` may differ between the tag and the final commit.
+
+### Verification suite
+
+`./scripts/verify_live.sh` rebuilds the database and checks audit history,
+workflow errors, error preservation and permissions, printing `PASS` or
+`FAIL` for each check. Options: `--no-build` (use the current database, which
+must be freshly built) and `--with-schema` (also run the schema-change tests,
+ending with another rebuild). It needs login files outside the repository
+(`~/.volunteer_build.cnf`, `~/.volunteer_test_mgr.cnf`,
+`~/.volunteer_test_coord1.cnf`, `~/.volunteer_test_staff.cnf`, each chmod 600).
+
 Each manifest line has a kind:
 
 | Kind | What the build does with it |
