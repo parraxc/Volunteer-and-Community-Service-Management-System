@@ -26,7 +26,7 @@ INSERT INTO RoleEntitlement (StaffRole, AssetName, Permission) VALUES
 
 INSERT INTO RoleEntitlement (StaffRole, AssetName, Permission, Scope)
 VALUES ('Event Coordinator','ApproveHours','EXECUTE','OWN_EVENTS'),
-('Event Coordinator','SaveAssignment','EXECUTE','OWN_EVENTS');
+('Event Coordinator','SaveAssignment','EXECUTE','ALL');
 
 INSERT INTO AssignmentStatus (StatusName,HoldSeat,IsInitial,ExpectsCheckIn,ExpectsCheckOut,RequiresFullShift,SetByEvent) VALUES
   ('Scheduled',   TRUE,  TRUE,  FALSE, FALSE, FALSE, NULL),

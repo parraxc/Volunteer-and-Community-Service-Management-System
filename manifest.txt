@@ -2,7 +2,7 @@
 # kind   path (from repo root)                                       sha256
 sql      volunteer_DB/00_setup/account.sql                            dd5169b4f3a8d7a9c8638835121dd7a166e8b6c09fed4c8e255c61ea2de9f736
 sql      volunteer_DB/01_tables/01_tables.sql                         5fb9cf48d05ce3f92320e93b73a4a745d4b2594721adc1e02a37205a5a706c95
-sql      volunteer_DB/01_tables/02_reference_data.sql                 ae70057b56b29f062e9d621a69c7b5ec88de0fa8fc6ce433e6779a1b287b54ad
+sql      volunteer_DB/01_tables/02_reference_data.sql                 2f8bc2ffafbcd36b84c887f1b25d5098bf326798e509a1f25173dd6ecc069c45
 sql      volunteer_DB/01_tables/03_views.sql                          f476db69659dfd67c3c995e6261903b8610a5031a3d8d0f8adef1c1520cf55b1
 sql      volunteer_DB/01_tables/04_schema_version.sql                 8edffce8cd156ad6704ea56b130cd44e93833177c5e390c9e739e76b022c284e
 sql      audit/00_infrastructure.sql                                  07c4d79e188d019942e4b22388a6dea7d27dd923a017e75db8ea0f6760998148
