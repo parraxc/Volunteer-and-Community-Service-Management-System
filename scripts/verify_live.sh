@@ -209,6 +209,11 @@ denied "P6 coordinator cannot read the journal"       "$CNF_COORD" "SELECT COUNT
 denied "P7 staff cannot read the audit trail"         "$CNF_STAFF" "SELECT COUNT(*) FROM v_AuditTrail"
 denied "P8 staff cannot read the journal"             "$CNF_STAFF" "SELECT COUNT(*) FROM AuditRejectedAttempt"
 
+echo
+echo "== ER diagram matches the schema"
+python3 docs/er/generate_er.py --check > /tmp/er_check.out 2>&1
+eq "ER diagram matches the live schema" "$?" "0"
+
 # ----------------------------------------------------- schema changes
 if [ "$SCHEMA" -eq 1 ]; then
   echo
