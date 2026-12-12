@@ -57,7 +57,8 @@ MySQL (ODS)  --load-->  warehouse.duckdb  --report-->  reporting.duckdb  --pull-
    from the manifest, the build stops before touching the database.
 2. **Refuses to overwrite** an existing `volunteer_db`. To drop and rebuild it:
    `./build.sh --rebuild` (this deletes the database and everything in it).
-3. Creates the foundation: accounts, tables, reference data, views.
+3. Creates the foundation: accounts, tables, reference data, views, and the `SchemaVersion`
+   register (version 1).
 4. Installs the audit infrastructure, runs the history generator against the live
    table definitions, and installs the generated history tables and triggers
    (see "Audit history" below).
@@ -65,7 +66,10 @@ MySQL (ODS)  --load-->  warehouse.duckdb  --report-->  reporting.duckdb  --pull-
    Seed data goes in after the history triggers, so it is captured too.
 6. Applies the definer grants and the audit read access, then generates the role
    grants from the `RoleEntitlement` table and applies them.
-7. Runs `scripts/check_consistency.sql`. The build fails if the grants and the data disagree.
+7. Applies the migrations (later schema versions, manifest kind `migration`) and stamps each
+   `SchemaVersion` row with the commit and a checksum. `--schema-version N` stops the build at
+   version N (see "Schema versions").
+8. Runs `scripts/check_consistency.sql`. The build fails if the grants and the data disagree.
 
 ## Releases: a tag is a build input
 
@@ -109,6 +113,8 @@ must be freshly built) and `--with-schema` (also run the schema-change tests,
 ending with another rebuild). It needs login files outside the repository
 (`~/.volunteer_build.cnf`, `~/.volunteer_test_mgr.cnf`,
 `~/.volunteer_test_coord1.cnf`, `~/.volunteer_test_staff.cnf`, each chmod 600).
+It also checks that the ER diagram matches the live schema, that `SchemaVersion` is at the latest
+version, and that every routine carries a version stamp.
 
 Each manifest line has a kind:
 
@@ -117,7 +123,8 @@ Each manifest line has a kind:
 | `sql` | Runs the file against `volunteer_db` |
 | `gen` | Runs a generator script; the SQL it produces is listed as a following `sql` step |
 | `check` | Runs a query file; the build fails if it returns any rows |
-| `input` | Verifies the hash only. Used for files a generator reads, such as `audit/generate_history.py` |
+| `file` | Verifies the hash only. Used for files a generator reads, such as `audit/generate_history.py` |
+| `migration` | Runs a numbered schema migration (`migrations/NNN_name.sql`) unless `--schema-version` stops the build before it, then stamps its `SchemaVersion` row |
 
 ## Test logins
 
@@ -173,7 +180,7 @@ table definitions during the build and produces the history tables and triggers.
 - `<Table>Timeline` views derive each version's validity window without ever changing old rows.
   A delete is kept as a final row.
 - `v_AuditTrail` is a read view with one row per changed attribute, intended for a paged
-  audit grid. Managers can read it. `query_examples.sql` shows bounded queries by record.
+  audit grid. Managers can read it. `audit/query_examples.sql` shows bounded queries by record.
 - History rows cannot be updated or deleted through normal table access, and no operational
   role has write access to them.
 - **Rejected attempts:** when `SaveAssignment` or `ApproveHours` rejects a request, the
@@ -201,6 +208,86 @@ Offline tests for the generator:
 ```bash
 python3 -m unittest discover -s tests/audit -v
 ```
+
+## Schema versions
+
+Git versions the files; the database versions itself. The table `SchemaVersion` has one row per
+schema version (version, description, time applied, git commit, checksum). Version 1 is the baseline
+that the manifest builds. Every later version is one numbered file under `migrations/` (manifest kind
+`migration`) whose last statement inserts its own `SchemaVersion` row. The build and the migration
+runner then stamp that row with the commit and the SHA-256 of the file (for version 1, the SHA-256 of
+`manifest.txt`, which pins every build input).
+
+Every stored routine carries a stamp in its comment, `schema_version=N`, so the running version of
+each routine can be read from the database:
+
+```sql
+SELECT ROUTINE_NAME, ROUTINE_COMMENT FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA = 'volunteer_db';
+SELECT Version, Description, AppliedAt, GitCommit, Checksum FROM SchemaVersion ORDER BY Version;
+```
+
+| Command | What it does |
+|---|---|
+| `./build.sh --rebuild` | Drops and rebuilds to the latest version (development, tests, grading only) |
+| `./build.sh --rebuild --schema-version 1` | Builds only the baseline |
+| `./scripts/migrate.sh --status` | Shows the current version and what is pending |
+| `./scripts/migrate.sh` | Applies pending migrations to the existing database, in order. Never drops anything |
+| `./scripts/test_migration.sh` | Builds version 1, loads data, migrates, and proves the data survived and that the migrated database equals a fresh build of the latest version |
+
+Rules the runner enforces: a migration file must match its hash in `manifest.txt`; a migration that was
+already applied must not have been edited since (its stored checksum is compared); versions must follow
+each other without gaps. A mistake in an applied migration is fixed with a new migration, never an edit.
+MySQL does not roll back schema changes, so take a backup before migrating a database that holds real data.
+
+Current versions: 1 = baseline; 2 = covering index `ix_vs_checkin_out` on
+`VolunteerShift (CheckInTime, CheckOutTime)`, the index the scale study proved useful.
+`SchemaVersion` is not audited (it is the record of the schema, not business data).
+
+## ER diagrams
+
+The ER diagram is the contract for the schema. `docs/er/ods.drawio` is the source and is generated from
+the live database, so it cannot silently disagree with it:
+
+```bash
+python3 docs/er/generate_er.py                          # rewrite ods.drawio from the live schema (box positions are kept)
+python3 docs/er/generate_er.py --check                  # exit 1 if the diagram and the schema differ
+python3 docs/er/generate_er.py --markdown docs/er/ods_keys.md   # keys and participation, as a table
+python3 docs/er/generate_er.py --export                 # PNG and SVG through the draw.io command line
+```
+
+The exports (`ods.png`, `ods.svg`) are regenerated from the `.drawio` file, never edited. Entities are
+classified as strong, weak (the key is borrowed from one parent, drawn with a thick identifying line) or
+associative (the key joins two or more parents). Relationships use crow's-foot notation with mandatory
+and optional ends. If the schema and the diagram disagree, treat it as a bug: `verify_live.sh` fails.
+After any schema change or migration, regenerate the diagram and commit it with the change.
+
+## Scale testing
+
+`scripts/generate_data.py` fills the database through the real stored procedures as `mgr_test`, so the
+business rules and the audit triggers run on every row. It is deterministic (`--seed`, default 437).
+
+```bash
+./build.sh --rebuild
+python3 scripts/generate_data.py --size small      # about 1,200 assignments
+python3 scripts/generate_data.py --size large      # about 50,000 assignments; about 250,000 rows including history
+python3 scripts/scale_study.py                     # needs the large data set
+```
+
+`scripts/scale_study.py` measures, with the SQL and the `EXPLAIN` plan next to each result, and saves
+`logs/scale_study_<time>.txt`:
+
+| Study | Result on the large data set (macOS laptop, MySQL 26.7.0, in memory) |
+|---|---|
+| Range filter on `VolunteerShift.CheckInTime`, one week of 50,000 rows | table scan to index range scan, about 50 times faster |
+| Same range returning columns, covering index `(CheckInTime, CheckOutTime)` | about 10 times faster than no index, and faster than a plain index |
+| Last page of `VolunteerShiftHistory`, `OFFSET` against a keyset cursor | about 250 times faster, identical rows |
+| `v_AuditTrail`, one page of 50 (about 700,000 rows) | about 0.9 s; not optimised, reported as measured |
+| 8 sessions competing for a 100-seat shift (400 attempts) | exactly 100 seats held, the rest refused with `conflict`, no deadlocks |
+| `SaveAssignment` throughput, 1 session against 8 on separate shifts and volunteers | modest scaling (about 1.3 times); cause not isolated |
+
+The measured logs for a release are kept in `docs/evidence/`. The generator adds data and the study
+leaves its test events in the database; rebuild before generating again, and rebuild the warehouse after
+any rebuild of the MySQL database.
 
 ## Data warehouse and reporting (DuckDB)
 
@@ -246,7 +333,10 @@ run `load`, then `report`, then `pull`. If you rebuild the MySQL database with
 | `audit/` | Audit infrastructure, history generator, generated history SQL, audit read access |
 | `tests/audit/` | Offline tests for the history generator |
 | `warehouse/` | DuckDB warehouse and reporting scripts |
-| `scripts/` | Generators and helpers called by the build |
+| `scripts/` | Generators and helpers called by the build, plus `verify_live.sh`, `migrate.sh`, `test_migration.sh`, `generate_data.py`, `scale_study.py` |
+| `migrations/` | Numbered schema migrations (version 2 and later) |
+| `docs/er/` | ER diagram source (`ods.drawio`), its generator, exports and the keys table |
+| `docs/evidence/` | Logs of the tagged release run (verification, migration test, data generation, scale study) |
 | `logs/` | Build and warehouse logs (not committed) |
 
 ## Changing a file
@@ -276,3 +366,6 @@ Two files are produced by the build and must not be edited by hand:
 | `warehouse.duckdb already exists` | Use `./warehouse/warehouse.sh build --rebuild` |
 | `no warehouse yet: run build first` | Run `./warehouse/warehouse.sh build` before `load` or `report` |
 | `no reporting database yet: run report first` | Run `./warehouse/warehouse.sh report` before `pull` |
+| `ERROR 1356 ... View ... references invalid table(s)` when reading `v_AuditTrail` | The audit account lacks its database-level `SELECT` grant (see `audit/00_infrastructure.sql`); rebuild |
+| `MIGRATION FAILED: ... was edited after it was applied` | Never edit an applied migration; restore it from git and add a new migration |
+| `MIGRATION FAILED: cannot read SchemaVersion` | The database was built before schema versions existed; `./build.sh --rebuild` |
