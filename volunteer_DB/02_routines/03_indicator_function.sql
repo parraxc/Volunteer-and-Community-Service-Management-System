@@ -8,6 +8,7 @@ CREATE FUNCTION fn_indicator_check (
 RETURNS VARCHAR(10)
 READS SQL DATA
 SQL SECURITY DEFINER
+COMMENT 'schema_version=1'
 BEGIN
     DECLARE v_indicator VARCHAR(40);
     DECLARE v_active    BOOLEAN;

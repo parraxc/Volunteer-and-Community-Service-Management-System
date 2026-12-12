@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Scale study for volunteer_db (Principle 9). Run it on the LARGE data set.
+"""Scale study for volunteer_db. Run it on the LARGE data set.
 
     ./build.sh --rebuild && python3 scripts/generate_data.py --size large
     python3 scripts/scale_study.py                      # everything
@@ -16,7 +16,7 @@ What it measures, each as a before/after with the SQL and the output saved to lo
   C2  throughput         1 session vs 8 sessions scheduling on separate shifts
 
 The indexes are created for the experiment and dropped again. Keep the ones that help by adding them to the v2
-migration (Principle 8). Timings are server-side (NOW(6) before and after), data is in memory, so absolute
+migration. Timings are server-side (NOW(6) before and after), data is in memory, so absolute
 numbers are small; the ratios and the plans are the evidence.
 
 Logins: BUILD_CNF or ~/.volunteer_build.cnf (admin), TEST_CNF_MGR or ~/.volunteer_test_mgr.cnf (mgr_test).

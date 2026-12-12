@@ -9,6 +9,7 @@ CREATE DEFINER = 'volunteer_proc'@'localhost' PROCEDURE SaveAssignment (
     IN p_CheckOutTime DATETIME
 )
 SQL SECURITY DEFINER
+COMMENT 'schema_version=1'
 BEGIN
     DECLARE v_staff_id     INT;
     DECLARE v_staff_role   VARCHAR(20);

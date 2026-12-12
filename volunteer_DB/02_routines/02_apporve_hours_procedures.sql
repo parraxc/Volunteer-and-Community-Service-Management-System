@@ -2,6 +2,7 @@ DELIMITER $$
 
 CREATE DEFINER = 'volunteer_proc'@'localhost' PROCEDURE ApproveHours (IN p_volunteerID INT, IN p_shiftID INT)
 SQL SECURITY DEFINER
+COMMENT 'schema_version=1'
 BEGIN
     DECLARE v_staff_id     INT;
     DECLARE v_staff_role   VARCHAR(20);

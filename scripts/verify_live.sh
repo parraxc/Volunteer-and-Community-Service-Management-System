@@ -108,7 +108,7 @@ has "login staff_test"  "$(as_q "$CNF_STAFF" 'SELECT USER()')" "staff_test"
 # ------------------------------------------------------------ structure
 echo
 echo "== structure: history exists for every table"
-tables="$(root_q "SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA='volunteer_db' AND TABLE_TYPE='BASE TABLE' AND TABLE_NAME NOT LIKE '%History' AND TABLE_NAME <> 'AuditRejectedAttempt' ORDER BY TABLE_NAME")"
+tables="$(root_q "SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA='volunteer_db' AND TABLE_TYPE='BASE TABLE' AND TABLE_NAME NOT LIKE '%History' AND TABLE_NAME NOT IN ('AuditRejectedAttempt','SchemaVersion') ORDER BY TABLE_NAME")"
 n="$(printf '%s\n' "$tables" | grep -c .)"
 eq "a history table for every audited base table ($n)" \
    "$(root_q "SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA='volunteer_db' AND TABLE_TYPE='BASE TABLE' AND TABLE_NAME LIKE '%History'")" "$n"
@@ -215,6 +215,14 @@ python3 docs/er/generate_er.py --check > /tmp/er_check.out 2>&1
 eq "ER diagram matches the live schema" "$?" "0"
 
 # ----------------------------------------------------- schema changes
+echo
+echo "== schema version (Principle 8)"
+want_ver="$(( $(grep -c '^migration ' manifest.txt) + 1 ))"
+eq "SchemaVersion is at the latest version in the manifest" "$(root_q "SELECT MAX(Version) FROM SchemaVersion")" "$want_ver"
+eq "every SchemaVersion row has a checksum" "$(root_q "SELECT COUNT(*) FROM SchemaVersion WHERE Checksum IS NULL")" "0"
+eq "every routine carries a schema_version stamp (unstamped listed)" "$(root_q "SELECT COALESCE(GROUP_CONCAT(ROUTINE_NAME),'') FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA='volunteer_db' AND ROUTINE_COMMENT NOT LIKE 'schema_version=%'")" ""
+eq "migration 2 index ix_vs_checkin_out exists" "$(root_q "SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA='volunteer_db' AND TABLE_NAME='VolunteerShift' AND INDEX_NAME='ix_vs_checkin_out'")" "2"
+
 if [ "$SCHEMA" -eq 1 ]; then
   echo
   echo "== schema changes (ends with a rebuild)"

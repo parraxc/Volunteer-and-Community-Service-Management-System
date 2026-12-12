@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Deterministic data generator for volunteer_db (Principle 9: prove it at scale).
+"""Deterministic data generator for volunteer_db.
 
-    python3 scripts/generate_data.py --size small      # ~1,200 assignments, a few seconds
-    python3 scripts/generate_data.py --size large      # ~50,500 assignments, 10-20 minutes
+    python3 scripts/generate_data.py --size small      # ~1,200 assignments, 
+    python3 scripts/generate_data.py --size large      # ~50,500 assignments, 
 
 Run it on a freshly built database (./build.sh --rebuild). Same --seed, same data.
 

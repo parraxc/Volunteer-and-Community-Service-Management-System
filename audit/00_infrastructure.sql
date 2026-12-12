@@ -54,6 +54,7 @@ CREATE DEFINER='volunteer_audit'@'localhost' PROCEDURE RecordRejectedAttempt(
     IN p_message VARCHAR(1024), IN p_values JSON
 )
 SQL SECURITY DEFINER
+COMMENT 'schema_version=1'
 BEGIN
     DECLARE v_staff INT DEFAULT NULL;
     DECLARE v_human VARCHAR(32) DEFAULT NULL;

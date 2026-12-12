@@ -26,6 +26,7 @@ MANIFEST="$ROOT/manifest.txt"
 REBUILD=0
 TAG_REQ=""
 DO_VERIFY=1
+SCHEMA_TARGET=""
 
 usage() {
   echo "usage: ./build.sh [--rebuild] [--tag NAME [--no-verify]]"
@@ -33,6 +34,7 @@ usage() {
   echo "  --rebuild    drop volunteer_db first, then build"
   echo "  --tag NAME   release build: build and verify exactly the commit tag NAME points to"
   echo "  --no-verify  with --tag: skip the verification suite"
+  echo "  --schema-version N   build only up to schema version N (skip later migrations)"
 }
 
 while [ $# -gt 0 ]; do
@@ -41,6 +43,9 @@ while [ $# -gt 0 ]; do
     --tag)       [ $# -ge 2 ] || { echo "--tag needs a tag name" >&2; usage >&2; exit 2; }
                  TAG_REQ="$2"; shift ;;
     --no-verify) DO_VERIFY=0 ;;
+    --schema-version) [ $# -ge 2 ] || { echo "--schema-version needs a number" >&2; usage >&2; exit 2; }
+                 case "$2" in ''|*[!0-9]*) echo "--schema-version needs a number" >&2; exit 2 ;; esac
+                 SCHEMA_TARGET="$2"; shift ;;
     -h|--help)   usage; exit 0 ;;
     *)           echo "unknown option: $1" >&2; usage >&2; exit 2 ;;
   esac
@@ -93,6 +98,7 @@ if [ -n "$TAG_REQ" ]; then
 
     local bargs=() brc=0 vrc=0
     [ "$REBUILD" -eq 1 ] && bargs+=(--rebuild)
+    [ -n "$SCHEMA_TARGET" ] && bargs+=(--schema-version "$SCHEMA_TARGET")
 
     echo
     echo "== build (the tag's own build.sh and manifest)"
@@ -195,7 +201,7 @@ TOTAL=${#PATHS[@]}
 log "verifying $TOTAL manifest entries"
 bad=0
 for i in "${!PATHS[@]}"; do
-  case "${KINDS[$i]}" in sql|gen|check|file) ;; *) log "unknown kind '${KINDS[$i]}' for ${PATHS[$i]}"; bad=1 ;; esac
+  case "${KINDS[$i]}" in sql|gen|check|file|migration) ;; *) log "unknown kind '${KINDS[$i]}' for ${PATHS[$i]}"; bad=1 ;; esac
   if [ "${HASHES[$i]}" = "GENERATED" ]; then continue; fi
   if [ ! -f "$ROOT/${PATHS[$i]}" ]; then
     log "MISSING   ${PATHS[$i]}"; bad=1; continue
@@ -230,6 +236,14 @@ mysql_run -e "CREATE DATABASE \`$DB_NAME\` CHARACTER SET utf8mb4" >>"$LOG" 2>&1 
 log "created database $DB_NAME"
 
 # --- phase 3: run the steps in manifest order, stop at the first error ---
+# A schema version row is stamped with the commit and a checksum once its SQL has run.
+GIT_SQL="NULL"
+if [ "${#COMMIT}" -eq 40 ]; then GIT_SQL="'$COMMIT'"; fi
+stamp_version() {   # $1 = version, $2 = checksum
+  mysql_run --database="$DB_NAME" -N -B \
+    -e "UPDATE SchemaVersion SET GitCommit=$GIT_SQL, Checksum='$2' WHERE Version=$1" >>"$LOG" 2>&1 \
+    || fail "could not stamp schema version $1"
+}
 n=0
 for i in "${!PATHS[@]}"; do
   n=$((n + 1))
@@ -247,6 +261,20 @@ for i in "${!PATHS[@]}"; do
       else
         log "[$n/$TOTAL] sql    $path"
       fi
+      ;;
+    migration)
+      mbase="$(basename "$path")"; mnum="${mbase%%_*}"
+      case "$mnum" in ''|*[!0-9]*) fail "[$n/$TOTAL] migration file name must start with its version: $path" ;; esac
+      mver=$((10#$mnum))
+      if [ -n "$SCHEMA_TARGET" ] && [ "$mver" -gt "$SCHEMA_TARGET" ]; then
+        log "[$n/$TOTAL] skip   $path  (version $mver is above --schema-version $SCHEMA_TARGET)"
+        continue
+      fi
+      mysql_run --database="$DB_NAME" --init-command="SET SESSION time_zone='+00:00'" \
+        < "$ROOT/$path" >>"$LOG" 2>&1 \
+        || { tail -n 5 "$LOG"; fail "[$n/$TOTAL] migration $path"; }
+      stamp_version "$mver" "$(sha "$ROOT/$path")"
+      log "[$n/$TOTAL] migrate $path  (schema version $mver)"
       ;;
     gen)
       bash "$ROOT/$path" >>"$LOG" 2>&1 \
@@ -267,5 +295,7 @@ for i in "${!PATHS[@]}"; do
   esac
 done
 
+stamp_version 1 "$(sha "$MANIFEST")"
+log "schema version: $(mysql_run --database="$DB_NAME" -N -B -e "SELECT MAX(Version) FROM SchemaVersion")"
 log "BUILD OK ($TOTAL steps)"
 log "log file: $LOG"

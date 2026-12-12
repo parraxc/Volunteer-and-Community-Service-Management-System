@@ -9,7 +9,7 @@ from pathlib import Path
 import re
 import subprocess
 
-EXCLUDE = {'auditlog', 'auditrejectedattempt'}
+EXCLUDE = {'auditlog', 'auditrejectedattempt', 'schemaversion'}
 META = {
     'AuditVersionId': 'BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY',
     'AuditOperation': "VARCHAR(10) NOT NULL",
