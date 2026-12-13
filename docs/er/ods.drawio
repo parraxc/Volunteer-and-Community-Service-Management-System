@@ -1,182 +1,220 @@
 <mxfile host="app.diagrams.net">
   <diagram name="ODS" id="ods">
-    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" page="0">
+    <mxGraphModel dx="2014" dy="2466" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" pageScale="1" pageWidth="850" pageHeight="1100" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <object id="e_ASSET" label="&lt;b&gt;ASSET&lt;/b&gt;&lt;br&gt;&lt;hr size=&quot;1&quot;&gt;&lt;br&gt;&lt;u&gt;AssetName&lt;/u&gt; &lt;font color=&quot;#666666&quot;&gt;varchar(64)&lt;/font&gt;&lt;br&gt;AssetType &lt;font color=&quot;#666666&quot;&gt;enum('TABLE','PROCEDURE','VIEW')&lt;/font&gt;" entity="ASSET" kind="strong" cols="AssetName|varchar(64)|N|PRI;AssetType|enum('TABLE','PROCEDURE','VIEW')|N|">
-          <mxCell style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fillColor=#FFFFFF;strokeColor=#333333;fontSize=11;" vertex="1" parent="1">
-            <mxGeometry x="40" y="40" width="290" height="82" as="geometry" />
+        <object label="&lt;b&gt;ASSET&lt;/b&gt;&lt;br&gt;&lt;hr size=&quot;1&quot;&gt;&lt;br&gt;&lt;u&gt;AssetName&lt;/u&gt; &lt;font color=&quot;#666666&quot;&gt;varchar(64)&lt;/font&gt;&lt;br&gt;AssetType &lt;font color=&quot;#666666&quot;&gt;enum(&#39;TABLE&#39;,&#39;PROCEDURE&#39;,&#39;VIEW&#39;)&lt;/font&gt;" entity="ASSET" kind="strong" cols="AssetName|varchar(64)|N|PRI;AssetType|enum(&#39;TABLE&#39;,&#39;PROCEDURE&#39;,&#39;VIEW&#39;)|N|" id="e_ASSET">
+          <mxCell parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fillColor=#FFFFFF;strokeColor=#333333;fontSize=11;shadow=1;" vertex="1">
+            <mxGeometry height="82" width="290" x="390" y="250" as="geometry" />
           </mxCell>
         </object>
-        <object id="e_AssignmentStatus" label="&lt;b&gt;AssignmentStatus&lt;/b&gt;&lt;br&gt;&lt;hr size=&quot;1&quot;&gt;&lt;br&gt;&lt;u&gt;StatusName&lt;/u&gt; &lt;font color=&quot;#666666&quot;&gt;varchar(40)&lt;/font&gt;&lt;br&gt;HoldSeat &lt;font color=&quot;#666666&quot;&gt;tinyint(1)&lt;/font&gt;&lt;br&gt;IsInitial &lt;font color=&quot;#666666&quot;&gt;tinyint(1)&lt;/font&gt;&lt;br&gt;ExpectsCheckIn &lt;font color=&quot;#666666&quot;&gt;tinyint(1)&lt;/font&gt;&lt;br&gt;ExpectsCheckOut &lt;font color=&quot;#666666&quot;&gt;tinyint(1)&lt;/font&gt;&lt;br&gt;RequiresFullShift &lt;font color=&quot;#666666&quot;&gt;tinyint(1)&lt;/font&gt;&lt;br&gt;SetByEvent &lt;font color=&quot;#666666&quot;&gt;enum('CHECK_IN','CHECK_OUT') NULL&lt;/font&gt;" entity="AssignmentStatus" kind="strong" cols="StatusName|varchar(40)|N|PRI;HoldSeat|tinyint(1)|N|;IsInitial|tinyint(1)|N|;ExpectsCheckIn|tinyint(1)|N|;ExpectsCheckOut|tinyint(1)|N|;RequiresFullShift|tinyint(1)|N|;SetByEvent|enum('CHECK_IN','CHECK_OUT')|Y|UNI">
-          <mxCell style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fillColor=#FFFFFF;strokeColor=#333333;fontSize=11;" vertex="1" parent="1">
-            <mxGeometry x="40" y="158" width="290" height="172" as="geometry" />
+        <object label="&lt;b&gt;AssignmentStatus&lt;/b&gt;&lt;br&gt;&lt;hr size=&quot;1&quot;&gt;&lt;br&gt;&lt;u&gt;StatusName&lt;/u&gt; &lt;font color=&quot;#666666&quot;&gt;varchar(40)&lt;/font&gt;&lt;br&gt;HoldSeat &lt;font color=&quot;#666666&quot;&gt;tinyint(1)&lt;/font&gt;&lt;br&gt;IsInitial &lt;font color=&quot;#666666&quot;&gt;tinyint(1)&lt;/font&gt;&lt;br&gt;ExpectsCheckIn &lt;font color=&quot;#666666&quot;&gt;tinyint(1)&lt;/font&gt;&lt;br&gt;ExpectsCheckOut &lt;font color=&quot;#666666&quot;&gt;tinyint(1)&lt;/font&gt;&lt;br&gt;RequiresFullShift &lt;font color=&quot;#666666&quot;&gt;tinyint(1)&lt;/font&gt;&lt;br&gt;SetByEvent &lt;font color=&quot;#666666&quot;&gt;enum(&#39;CHECK_IN&#39;,&#39;CHECK_OUT&#39;) NULL&lt;/font&gt;" entity="AssignmentStatus" kind="strong" cols="StatusName|varchar(40)|N|PRI;HoldSeat|tinyint(1)|N|;IsInitial|tinyint(1)|N|;ExpectsCheckIn|tinyint(1)|N|;ExpectsCheckOut|tinyint(1)|N|;RequiresFullShift|tinyint(1)|N|;SetByEvent|enum(&#39;CHECK_IN&#39;,&#39;CHECK_OUT&#39;)|Y|UNI" id="e_AssignmentStatus">
+          <mxCell parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fillColor=#FFFFFF;strokeColor=#333333;fontSize=11;" vertex="1">
+            <mxGeometry height="172" width="290" x="1580" y="-20" as="geometry" />
           </mxCell>
         </object>
-        <object id="e_AssignmentTransition" label="&lt;b&gt;AssignmentTransition&lt;/b&gt; &lt;i&gt;(associative)&lt;/i&gt;&lt;br&gt;&lt;hr size=&quot;1&quot;&gt;&lt;br&gt;&lt;u&gt;FromStatus&lt;/u&gt; &lt;font color=&quot;#666666&quot;&gt;varchar(40) FK&lt;/font&gt;&lt;br&gt;&lt;u&gt;ToStatus&lt;/u&gt; &lt;font color=&quot;#666666&quot;&gt;varchar(40) FK&lt;/font&gt;&lt;br&gt;&lt;u&gt;StaffRole&lt;/u&gt; &lt;font color=&quot;#666666&quot;&gt;varchar(20) FK&lt;/font&gt;" entity="AssignmentTransition" kind="associative" cols="FromStatus|varchar(40)|N|PRI;ToStatus|varchar(40)|N|PRI;StaffRole|varchar(20)|N|PRI">
-          <mxCell style="rounded=0;dashed=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fillColor=#FFFFFF;strokeColor=#333333;fontSize=11;" vertex="1" parent="1">
-            <mxGeometry x="480" y="194" width="290" height="100" as="geometry" />
+        <object label="&lt;b&gt;AssignmentTransition&lt;/b&gt; &lt;i&gt;(associative)&lt;/i&gt;&lt;br&gt;&lt;hr size=&quot;1&quot;&gt;&lt;br&gt;&lt;u&gt;FromStatus&lt;/u&gt; &lt;font color=&quot;#666666&quot;&gt;varchar(40) FK&lt;/font&gt;&lt;br&gt;&lt;u&gt;ToStatus&lt;/u&gt; &lt;font color=&quot;#666666&quot;&gt;varchar(40) FK&lt;/font&gt;&lt;br&gt;&lt;u&gt;StaffRole&lt;/u&gt; &lt;font color=&quot;#666666&quot;&gt;varchar(20) FK&lt;/font&gt;" entity="AssignmentTransition" kind="associative" cols="FromStatus|varchar(40)|N|PRI;ToStatus|varchar(40)|N|PRI;StaffRole|varchar(20)|N|PRI" id="e_AssignmentTransition">
+          <mxCell parent="1" style="rounded=0;dashed=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fillColor=#FFFFFF;strokeColor=#333333;fontSize=11;" vertex="1">
+            <mxGeometry height="100" width="290" x="1130" as="geometry" />
           </mxCell>
         </object>
-        <object id="e_Event" label="&lt;b&gt;Event&lt;/b&gt;&lt;br&gt;&lt;hr size=&quot;1&quot;&gt;&lt;br&gt;&lt;u&gt;EventID&lt;/u&gt; &lt;font color=&quot;#666666&quot;&gt;int&lt;/font&gt;&lt;br&gt;EventName &lt;font color=&quot;#666666&quot;&gt;varchar(150)&lt;/font&gt;&lt;br&gt;EventDate &lt;font color=&quot;#666666&quot;&gt;date&lt;/font&gt;&lt;br&gt;CoordinatorID &lt;font color=&quot;#666666&quot;&gt;int FK&lt;/font&gt;" entity="Event" kind="strong" cols="EventID|int|N|PRI;EventName|varchar(150)|N|;EventDate|date|N|;CoordinatorID|int|N|MUL">
-          <mxCell style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fillColor=#FFFFFF;strokeColor=#333333;fontSize=11;" vertex="1" parent="1">
-            <mxGeometry x="920" y="40" width="290" height="118" as="geometry" />
+        <object label="&lt;b&gt;Event&lt;/b&gt;&lt;br&gt;&lt;hr size=&quot;1&quot;&gt;&lt;br&gt;&lt;u&gt;EventID&lt;/u&gt; &lt;font color=&quot;#666666&quot;&gt;int&lt;/font&gt;&lt;br&gt;EventName &lt;font color=&quot;#666666&quot;&gt;varchar(150)&lt;/font&gt;&lt;br&gt;EventDate &lt;font color=&quot;#666666&quot;&gt;date&lt;/font&gt;&lt;br&gt;CoordinatorID &lt;font color=&quot;#666666&quot;&gt;int FK&lt;/font&gt;" entity="Event" kind="strong" cols="EventID|int|N|PRI;EventName|varchar(150)|N|;EventDate|date|N|;CoordinatorID|int|N|MUL" id="e_Event">
+          <mxCell parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fillColor=#FFFFFF;strokeColor=#333333;fontSize=11;" vertex="1">
+            <mxGeometry height="118" width="290" x="1140" y="177" as="geometry" />
           </mxCell>
         </object>
-        <object id="e_Indicator" label="&lt;b&gt;Indicator&lt;/b&gt;&lt;br&gt;&lt;hr size=&quot;1&quot;&gt;&lt;br&gt;&lt;u&gt;IndicatorName&lt;/u&gt; &lt;font color=&quot;#666666&quot;&gt;varchar(40)&lt;/font&gt;&lt;br&gt;Description &lt;font color=&quot;#666666&quot;&gt;varchar(100)&lt;/font&gt;" entity="Indicator" kind="strong" cols="IndicatorName|varchar(40)|N|PRI;Description|varchar(100)|N|">
-          <mxCell style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fillColor=#FFFFFF;strokeColor=#333333;fontSize=11;" vertex="1" parent="1">
-            <mxGeometry x="40" y="366" width="290" height="82" as="geometry" />
+        <object label="&lt;b&gt;Indicator&lt;/b&gt;&lt;br&gt;&lt;hr size=&quot;1&quot;&gt;&lt;br&gt;&lt;u&gt;IndicatorName&lt;/u&gt; &lt;font color=&quot;#666666&quot;&gt;varchar(40)&lt;/font&gt;&lt;br&gt;Description &lt;font color=&quot;#666666&quot;&gt;varchar(100)&lt;/font&gt;" entity="Indicator" kind="strong" cols="IndicatorName|varchar(40)|N|PRI;Description|varchar(100)|N|" id="e_Indicator">
+          <mxCell parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fillColor=#FFFFFF;strokeColor=#333333;fontSize=11;" vertex="1">
+            <mxGeometry height="82" width="290" x="1810" y="501" as="geometry" />
           </mxCell>
         </object>
-        <object id="e_IndicatorBinding" label="&lt;b&gt;IndicatorBinding&lt;/b&gt;&lt;br&gt;&lt;hr size=&quot;1&quot;&gt;&lt;br&gt;&lt;u&gt;TableName&lt;/u&gt; &lt;font color=&quot;#666666&quot;&gt;varchar(64)&lt;/font&gt;&lt;br&gt;&lt;u&gt;ColumnName&lt;/u&gt; &lt;font color=&quot;#666666&quot;&gt;varchar(64)&lt;/font&gt;&lt;br&gt;IndicatorName &lt;font color=&quot;#666666&quot;&gt;varchar(40) FK&lt;/font&gt;" entity="IndicatorBinding" kind="strong" cols="TableName|varchar(64)|N|PRI;ColumnName|varchar(64)|N|PRI;IndicatorName|varchar(40)|N|MUL">
-          <mxCell style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fillColor=#FFFFFF;strokeColor=#333333;fontSize=11;" vertex="1" parent="1">
-            <mxGeometry x="480" y="330" width="290" height="100" as="geometry" />
+        <object label="&lt;b&gt;IndicatorBinding&lt;/b&gt;&lt;br&gt;&lt;hr size=&quot;1&quot;&gt;&lt;br&gt;&lt;u&gt;TableName&lt;/u&gt; &lt;font color=&quot;#666666&quot;&gt;varchar(64)&lt;/font&gt;&lt;br&gt;&lt;u&gt;ColumnName&lt;/u&gt; &lt;font color=&quot;#666666&quot;&gt;varchar(64)&lt;/font&gt;&lt;br&gt;IndicatorName &lt;font color=&quot;#666666&quot;&gt;varchar(40) FK&lt;/font&gt;" entity="IndicatorBinding" kind="strong" cols="TableName|varchar(64)|N|PRI;ColumnName|varchar(64)|N|PRI;IndicatorName|varchar(40)|N|MUL" id="e_IndicatorBinding">
+          <mxCell parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fillColor=#FFFFFF;strokeColor=#333333;fontSize=11;" vertex="1">
+            <mxGeometry height="100" width="290" x="1820" y="238" as="geometry" />
           </mxCell>
         </object>
-        <object id="e_IndicatorValue" label="&lt;b&gt;IndicatorValue&lt;/b&gt; &lt;i&gt;(weak)&lt;/i&gt;&lt;br&gt;&lt;hr size=&quot;1&quot;&gt;&lt;br&gt;&lt;u&gt;IndicatorName&lt;/u&gt; &lt;font color=&quot;#666666&quot;&gt;varchar(40) FK&lt;/font&gt;&lt;br&gt;&lt;u&gt;ValueCode&lt;/u&gt; &lt;font color=&quot;#666666&quot;&gt;varchar(40)&lt;/font&gt;&lt;br&gt;Description &lt;font color=&quot;#666666&quot;&gt;varchar(100)&lt;/font&gt;&lt;br&gt;DisplayOrder &lt;font color=&quot;#666666&quot;&gt;int&lt;/font&gt;&lt;br&gt;IsActive &lt;font color=&quot;#666666&quot;&gt;tinyint(1)&lt;/font&gt;" entity="IndicatorValue" kind="weak" cols="IndicatorName|varchar(40)|N|PRI;ValueCode|varchar(40)|N|PRI;Description|varchar(100)|N|;DisplayOrder|int|N|;IsActive|tinyint(1)|N|">
-          <mxCell style="shape=ext;double=1;rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fillColor=#FFFFFF;strokeColor=#333333;fontSize=11;" vertex="1" parent="1">
-            <mxGeometry x="480" y="466" width="290" height="136" as="geometry" />
+        <object label="&lt;b&gt;IndicatorValue&lt;/b&gt; &lt;i&gt;(weak)&lt;/i&gt;&lt;br&gt;&lt;hr size=&quot;1&quot;&gt;&lt;br&gt;&lt;u&gt;IndicatorName&lt;/u&gt; &lt;font color=&quot;#666666&quot;&gt;varchar(40) FK&lt;/font&gt;&lt;br&gt;&lt;u&gt;ValueCode&lt;/u&gt; &lt;font color=&quot;#666666&quot;&gt;varchar(40)&lt;/font&gt;&lt;br&gt;Description &lt;font color=&quot;#666666&quot;&gt;varchar(100)&lt;/font&gt;&lt;br&gt;DisplayOrder &lt;font color=&quot;#666666&quot;&gt;int&lt;/font&gt;&lt;br&gt;IsActive &lt;font color=&quot;#666666&quot;&gt;tinyint(1)&lt;/font&gt;" entity="IndicatorValue" kind="weak" cols="IndicatorName|varchar(40)|N|PRI;ValueCode|varchar(40)|N|PRI;Description|varchar(100)|N|;DisplayOrder|int|N|;IsActive|tinyint(1)|N|" id="e_IndicatorValue">
+          <mxCell parent="1" style="shape=ext;double=1;rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fillColor=#FFFFFF;strokeColor=#333333;fontSize=11;" vertex="1">
+            <mxGeometry height="136" width="290" x="1820" y="678" as="geometry" />
           </mxCell>
         </object>
-        <object id="e_Role" label="&lt;b&gt;Role&lt;/b&gt;&lt;br&gt;&lt;hr size=&quot;1&quot;&gt;&lt;br&gt;&lt;u&gt;RoleName&lt;/u&gt; &lt;font color=&quot;#666666&quot;&gt;varchar(20)&lt;/font&gt;&lt;br&gt;MysqlROle &lt;font color=&quot;#666666&quot;&gt;varchar(32)&lt;/font&gt;" entity="Role" kind="strong" cols="RoleName|varchar(20)|N|PRI;MysqlROle|varchar(32)|N|UNI">
-          <mxCell style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fillColor=#FFFFFF;strokeColor=#333333;fontSize=11;" vertex="1" parent="1">
-            <mxGeometry x="40" y="484" width="290" height="82" as="geometry" />
+        <object label="&lt;b&gt;Role&lt;/b&gt;&lt;br&gt;&lt;hr size=&quot;1&quot;&gt;&lt;br&gt;&lt;u&gt;RoleName&lt;/u&gt; &lt;font color=&quot;#666666&quot;&gt;varchar(20)&lt;/font&gt;&lt;br&gt;MysqlROle &lt;font color=&quot;#666666&quot;&gt;varchar(32)&lt;/font&gt;" entity="Role" kind="strong" cols="RoleName|varchar(20)|N|PRI;MysqlROle|varchar(32)|N|UNI" id="e_Role">
+          <mxCell parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fillColor=#FFFFFF;strokeColor=#333333;fontSize=11;" vertex="1">
+            <mxGeometry height="82" width="290" x="770" y="-20" as="geometry" />
           </mxCell>
         </object>
-        <object id="e_RoleEntitlement" label="&lt;b&gt;RoleEntitlement&lt;/b&gt; &lt;i&gt;(associative)&lt;/i&gt;&lt;br&gt;&lt;hr size=&quot;1&quot;&gt;&lt;br&gt;&lt;u&gt;StaffRole&lt;/u&gt; &lt;font color=&quot;#666666&quot;&gt;varchar(20) FK&lt;/font&gt;&lt;br&gt;&lt;u&gt;AssetName&lt;/u&gt; &lt;font color=&quot;#666666&quot;&gt;varchar(64) FK&lt;/font&gt;&lt;br&gt;&lt;u&gt;Permission&lt;/u&gt; &lt;font color=&quot;#666666&quot;&gt;enum('SELECT','INSERT','UPDATE','EXECUTE')&lt;/font&gt;&lt;br&gt;Scope &lt;font color=&quot;#666666&quot;&gt;enum('ALL','OWN_EVENTS')&lt;/font&gt;" entity="RoleEntitlement" kind="associative" cols="StaffRole|varchar(20)|N|PRI;AssetName|varchar(64)|N|PRI;Permission|enum('SELECT','INSERT','UPDATE','EXECUTE')|N|PRI;Scope|enum('ALL','OWN_EVENTS')|N|">
-          <mxCell style="rounded=0;dashed=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fillColor=#FFFFFF;strokeColor=#333333;fontSize=11;" vertex="1" parent="1">
-            <mxGeometry x="480" y="40" width="290" height="118" as="geometry" />
+        <object label="&lt;b&gt;RoleEntitlement&lt;/b&gt; &lt;i&gt;(associative)&lt;/i&gt;&lt;br&gt;&lt;hr size=&quot;1&quot;&gt;&lt;br&gt;&lt;u&gt;StaffRole&lt;/u&gt; &lt;font color=&quot;#666666&quot;&gt;varchar(20) FK&lt;/font&gt;&lt;br&gt;&lt;u&gt;AssetName&lt;/u&gt; &lt;font color=&quot;#666666&quot;&gt;varchar(64) FK&lt;/font&gt;&lt;br&gt;&lt;u&gt;Permission&lt;/u&gt; &lt;font color=&quot;#666666&quot;&gt;enum(&#39;SELECT&#39;,&#39;INSERT&#39;,&#39;UPDATE&#39;,&#39;EXECUTE&#39;)&lt;/font&gt;&lt;br&gt;Scope &lt;font color=&quot;#666666&quot;&gt;enum(&#39;ALL&#39;,&#39;OWN_EVENTS&#39;)&lt;/font&gt;" entity="RoleEntitlement" kind="associative" cols="StaffRole|varchar(20)|N|PRI;AssetName|varchar(64)|N|PRI;Permission|enum(&#39;SELECT&#39;,&#39;INSERT&#39;,&#39;UPDATE&#39;,&#39;EXECUTE&#39;)|N|PRI;Scope|enum(&#39;ALL&#39;,&#39;OWN_EVENTS&#39;)|N|" id="e_RoleEntitlement">
+          <mxCell parent="1" style="rounded=0;dashed=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fillColor=#FFFFFF;strokeColor=#333333;fontSize=11;" vertex="1">
+            <mxGeometry height="118" width="290" x="390" y="30" as="geometry" />
           </mxCell>
         </object>
-        <object id="e_SchemaVersion" label="&lt;b&gt;SchemaVersion&lt;/b&gt;&lt;br&gt;&lt;hr size=&quot;1&quot;&gt;&lt;br&gt;&lt;u&gt;Version&lt;/u&gt; &lt;font color=&quot;#666666&quot;&gt;int&lt;/font&gt;&lt;br&gt;Description &lt;font color=&quot;#666666&quot;&gt;varchar(200)&lt;/font&gt;&lt;br&gt;AppliedAt &lt;font color=&quot;#666666&quot;&gt;datetime(6)&lt;/font&gt;&lt;br&gt;GitCommit &lt;font color=&quot;#666666&quot;&gt;char(40) NULL&lt;/font&gt;&lt;br&gt;Checksum &lt;font color=&quot;#666666&quot;&gt;char(64) NULL&lt;/font&gt;" entity="SchemaVersion" kind="strong" cols="Version|int|N|PRI;Description|varchar(200)|N|;AppliedAt|datetime(6)|N|;GitCommit|char(40)|Y|;Checksum|char(64)|Y|">
-          <mxCell style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fillColor=#FFFFFF;strokeColor=#333333;fontSize=11;" vertex="1" parent="1">
-            <mxGeometry x="40" y="602" width="290" height="136" as="geometry" />
+        <object label="&lt;b&gt;SchemaVersion&lt;/b&gt;&lt;br&gt;&lt;hr size=&quot;1&quot;&gt;&lt;br&gt;&lt;u&gt;Version&lt;/u&gt; &lt;font color=&quot;#666666&quot;&gt;int&lt;/font&gt;&lt;br&gt;Description &lt;font color=&quot;#666666&quot;&gt;varchar(200)&lt;/font&gt;&lt;br&gt;AppliedAt &lt;font color=&quot;#666666&quot;&gt;datetime(6)&lt;/font&gt;&lt;br&gt;GitCommit &lt;font color=&quot;#666666&quot;&gt;char(40) NULL&lt;/font&gt;&lt;br&gt;Checksum &lt;font color=&quot;#666666&quot;&gt;char(64) NULL&lt;/font&gt;" entity="SchemaVersion" kind="strong" cols="Version|int|N|PRI;Description|varchar(200)|N|;AppliedAt|datetime(6)|N|;GitCommit|char(40)|Y|;Checksum|char(64)|Y|" id="e_SchemaVersion">
+          <mxCell parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fillColor=#FFFFFF;strokeColor=#333333;fontSize=11;" vertex="1">
+            <mxGeometry height="136" width="290" x="1430" y="682" as="geometry" />
           </mxCell>
         </object>
-        <object id="e_Shift" label="&lt;b&gt;Shift&lt;/b&gt;&lt;br&gt;&lt;hr size=&quot;1&quot;&gt;&lt;br&gt;&lt;u&gt;ShiftID&lt;/u&gt; &lt;font color=&quot;#666666&quot;&gt;int&lt;/font&gt;&lt;br&gt;EventID &lt;font color=&quot;#666666&quot;&gt;int FK&lt;/font&gt;&lt;br&gt;ShiftRole &lt;font color=&quot;#666666&quot;&gt;varchar(100)&lt;/font&gt;&lt;br&gt;Capacity &lt;font color=&quot;#666666&quot;&gt;int&lt;/font&gt;&lt;br&gt;StartDateTime &lt;font color=&quot;#666666&quot;&gt;datetime&lt;/font&gt;&lt;br&gt;EndDateTime &lt;font color=&quot;#666666&quot;&gt;datetime&lt;/font&gt;" entity="Shift" kind="strong" cols="ShiftID|int|N|PRI;EventID|int|N|MUL;ShiftRole|varchar(100)|N|;Capacity|int|N|;StartDateTime|datetime|N|;EndDateTime|datetime|N|">
-          <mxCell style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fillColor=#FFFFFF;strokeColor=#333333;fontSize=11;" vertex="1" parent="1">
-            <mxGeometry x="1360" y="40" width="290" height="154" as="geometry" />
+        <object label="&lt;b&gt;Shift&lt;/b&gt;&lt;br&gt;&lt;hr size=&quot;1&quot;&gt;&lt;br&gt;&lt;u&gt;ShiftID&lt;/u&gt; &lt;font color=&quot;#666666&quot;&gt;int&lt;/font&gt;&lt;br&gt;EventID &lt;font color=&quot;#666666&quot;&gt;int FK&lt;/font&gt;&lt;br&gt;ShiftRole &lt;font color=&quot;#666666&quot;&gt;varchar(100)&lt;/font&gt;&lt;br&gt;Capacity &lt;font color=&quot;#666666&quot;&gt;int&lt;/font&gt;&lt;br&gt;StartDateTime &lt;font color=&quot;#666666&quot;&gt;datetime&lt;/font&gt;&lt;br&gt;EndDateTime &lt;font color=&quot;#666666&quot;&gt;datetime&lt;/font&gt;" entity="Shift" kind="strong" cols="ShiftID|int|N|PRI;EventID|int|N|MUL;ShiftRole|varchar(100)|N|;Capacity|int|N|;StartDateTime|datetime|N|;EndDateTime|datetime|N|" id="e_Shift">
+          <mxCell parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fillColor=#FFFFFF;strokeColor=#333333;fontSize=11;" vertex="1">
+            <mxGeometry height="154" width="290" x="1390" y="340" as="geometry" />
           </mxCell>
         </object>
-        <object id="e_Skill" label="&lt;b&gt;Skill&lt;/b&gt;&lt;br&gt;&lt;hr size=&quot;1&quot;&gt;&lt;br&gt;&lt;u&gt;SkillCode&lt;/u&gt; &lt;font color=&quot;#666666&quot;&gt;int&lt;/font&gt;&lt;br&gt;SkillName &lt;font color=&quot;#666666&quot;&gt;varchar(50)&lt;/font&gt;&lt;br&gt;SkillDescription &lt;font color=&quot;#666666&quot;&gt;varchar(100)&lt;/font&gt;" entity="Skill" kind="strong" cols="SkillCode|int|N|PRI;SkillName|varchar(50)|N|UNI;SkillDescription|varchar(100)|N|">
-          <mxCell style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fillColor=#FFFFFF;strokeColor=#333333;fontSize=11;" vertex="1" parent="1">
-            <mxGeometry x="40" y="602" width="290" height="100" as="geometry" />
+        <object label="&lt;b&gt;Skill&lt;/b&gt;&lt;br&gt;&lt;hr size=&quot;1&quot;&gt;&lt;br&gt;&lt;u&gt;SkillCode&lt;/u&gt; &lt;font color=&quot;#666666&quot;&gt;int&lt;/font&gt;&lt;br&gt;SkillName &lt;font color=&quot;#666666&quot;&gt;varchar(50)&lt;/font&gt;&lt;br&gt;SkillDescription &lt;font color=&quot;#666666&quot;&gt;varchar(100)&lt;/font&gt;" entity="Skill" kind="strong" cols="SkillCode|int|N|PRI;SkillName|varchar(50)|N|UNI;SkillDescription|varchar(100)|N|" id="e_Skill">
+          <mxCell parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fillColor=#FFFFFF;strokeColor=#333333;fontSize=11;" vertex="1">
+            <mxGeometry height="100" width="290" x="500" y="710" as="geometry" />
           </mxCell>
         </object>
-        <object id="e_StaffMember" label="&lt;b&gt;StaffMember&lt;/b&gt;&lt;br&gt;&lt;hr size=&quot;1&quot;&gt;&lt;br&gt;&lt;u&gt;StaffID&lt;/u&gt; &lt;font color=&quot;#666666&quot;&gt;int&lt;/font&gt;&lt;br&gt;StaffName &lt;font color=&quot;#666666&quot;&gt;varchar(100)&lt;/font&gt;&lt;br&gt;StaffRole &lt;font color=&quot;#666666&quot;&gt;varchar(20) FK&lt;/font&gt;&lt;br&gt;DbUsername &lt;font color=&quot;#666666&quot;&gt;varchar(32)&lt;/font&gt;" entity="StaffMember" kind="strong" cols="StaffID|int|N|PRI;StaffName|varchar(100)|N|;StaffRole|varchar(20)|N|MUL;DbUsername|varchar(32)|N|UNI">
-          <mxCell style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fillColor=#FFFFFF;strokeColor=#333333;fontSize=11;" vertex="1" parent="1">
-            <mxGeometry x="480" y="638" width="290" height="118" as="geometry" />
+        <object label="&lt;b&gt;StaffMember&lt;/b&gt;&lt;br&gt;&lt;hr size=&quot;1&quot;&gt;&lt;br&gt;&lt;u&gt;StaffID&lt;/u&gt; &lt;font color=&quot;#666666&quot;&gt;int&lt;/font&gt;&lt;br&gt;StaffName &lt;font color=&quot;#666666&quot;&gt;varchar(100)&lt;/font&gt;&lt;br&gt;StaffRole &lt;font color=&quot;#666666&quot;&gt;varchar(20) FK&lt;/font&gt;&lt;br&gt;DbUsername &lt;font color=&quot;#666666&quot;&gt;varchar(32)&lt;/font&gt;" entity="StaffMember" kind="strong" cols="StaffID|int|N|PRI;StaffName|varchar(100)|N|;StaffRole|varchar(20)|N|MUL;DbUsername|varchar(32)|N|UNI" id="e_StaffMember">
+          <mxCell parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fillColor=#FFFFFF;strokeColor=#333333;fontSize=11;" vertex="1">
+            <mxGeometry height="118" width="290" x="710" y="177" as="geometry" />
           </mxCell>
         </object>
-        <object id="e_Volunteer" label="&lt;b&gt;Volunteer&lt;/b&gt;&lt;br&gt;&lt;hr size=&quot;1&quot;&gt;&lt;br&gt;&lt;u&gt;VolunteerID&lt;/u&gt; &lt;font color=&quot;#666666&quot;&gt;int&lt;/font&gt;&lt;br&gt;VolunteerName &lt;font color=&quot;#666666&quot;&gt;varchar(100)&lt;/font&gt;&lt;br&gt;VolunteerPhoneNumber &lt;font color=&quot;#666666&quot;&gt;varchar(25)&lt;/font&gt;&lt;br&gt;VolunteerEmail &lt;font color=&quot;#666666&quot;&gt;varchar(100)&lt;/font&gt;&lt;br&gt;BackgroundCheck &lt;font color=&quot;#666666&quot;&gt;tinyint(1)&lt;/font&gt;" entity="Volunteer" kind="strong" cols="VolunteerID|int|N|PRI;VolunteerName|varchar(100)|N|;VolunteerPhoneNumber|varchar(25)|N|;VolunteerEmail|varchar(100)|N|;BackgroundCheck|tinyint(1)|N|">
-          <mxCell style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fillColor=#FFFFFF;strokeColor=#333333;fontSize=11;" vertex="1" parent="1">
-            <mxGeometry x="40" y="738" width="290" height="136" as="geometry" />
+        <object label="&lt;b&gt;Volunteer&lt;/b&gt;&lt;br&gt;&lt;hr size=&quot;1&quot;&gt;&lt;br&gt;&lt;u&gt;VolunteerID&lt;/u&gt; &lt;font color=&quot;#666666&quot;&gt;int&lt;/font&gt;&lt;br&gt;VolunteerName &lt;font color=&quot;#666666&quot;&gt;varchar(100)&lt;/font&gt;&lt;br&gt;VolunteerPhoneNumber &lt;font color=&quot;#666666&quot;&gt;varchar(25)&lt;/font&gt;&lt;br&gt;VolunteerEmail &lt;font color=&quot;#666666&quot;&gt;varchar(100)&lt;/font&gt;&lt;br&gt;BackgroundCheck &lt;font color=&quot;#666666&quot;&gt;tinyint(1)&lt;/font&gt;" entity="Volunteer" kind="strong" cols="VolunteerID|int|N|PRI;VolunteerName|varchar(100)|N|;VolunteerPhoneNumber|varchar(25)|N|;VolunteerEmail|varchar(100)|N|;BackgroundCheck|tinyint(1)|N|" id="e_Volunteer">
+          <mxCell parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fillColor=#FFFFFF;strokeColor=#333333;fontSize=11;" vertex="1">
+            <mxGeometry height="136" width="290" x="490" y="410" as="geometry" />
           </mxCell>
         </object>
-        <object id="e_VolunteerHours" label="&lt;b&gt;VolunteerHours&lt;/b&gt; &lt;i&gt;(weak)&lt;/i&gt;&lt;br&gt;&lt;hr size=&quot;1&quot;&gt;&lt;br&gt;&lt;u&gt;VolunteerID&lt;/u&gt; &lt;font color=&quot;#666666&quot;&gt;int FK&lt;/font&gt;&lt;br&gt;&lt;u&gt;ShiftID&lt;/u&gt; &lt;font color=&quot;#666666&quot;&gt;int FK&lt;/font&gt;&lt;br&gt;HoursWorked &lt;font color=&quot;#666666&quot;&gt;decimal(8,2)&lt;/font&gt;" entity="VolunteerHours" kind="weak" cols="VolunteerID|int|N|PRI;ShiftID|int|N|PRI;HoursWorked|decimal(8,2)|N|">
-          <mxCell style="shape=ext;double=1;rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fillColor=#FFFFFF;strokeColor=#333333;fontSize=11;" vertex="1" parent="1">
-            <mxGeometry x="2240" y="40" width="290" height="100" as="geometry" />
+        <object label="&lt;b&gt;VolunteerHours&lt;/b&gt; &lt;i&gt;(weak)&lt;/i&gt;&lt;br&gt;&lt;hr size=&quot;1&quot;&gt;&lt;br&gt;&lt;u&gt;VolunteerID&lt;/u&gt; &lt;font color=&quot;#666666&quot;&gt;int FK&lt;/font&gt;&lt;br&gt;&lt;u&gt;ShiftID&lt;/u&gt; &lt;font color=&quot;#666666&quot;&gt;int FK&lt;/font&gt;&lt;br&gt;HoursWorked &lt;font color=&quot;#666666&quot;&gt;decimal(8,2)&lt;/font&gt;" entity="VolunteerHours" kind="weak" cols="VolunteerID|int|N|PRI;ShiftID|int|N|PRI;HoursWorked|decimal(8,2)|N|" id="e_VolunteerHours">
+          <mxCell parent="1" style="shape=ext;double=1;rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fillColor=#FFFFFF;strokeColor=#333333;fontSize=11;" vertex="1">
+            <mxGeometry height="100" width="290" x="990" y="714" as="geometry" />
           </mxCell>
         </object>
-        <object id="e_VolunteerShift" label="&lt;b&gt;VolunteerShift&lt;/b&gt; &lt;i&gt;(associative)&lt;/i&gt;&lt;br&gt;&lt;hr size=&quot;1&quot;&gt;&lt;br&gt;&lt;u&gt;VolunteerID&lt;/u&gt; &lt;font color=&quot;#666666&quot;&gt;int FK&lt;/font&gt;&lt;br&gt;&lt;u&gt;ShiftID&lt;/u&gt; &lt;font color=&quot;#666666&quot;&gt;int FK&lt;/font&gt;&lt;br&gt;StatusName &lt;font color=&quot;#666666&quot;&gt;varchar(40) FK&lt;/font&gt;&lt;br&gt;CheckInTime &lt;font color=&quot;#666666&quot;&gt;datetime NULL&lt;/font&gt;&lt;br&gt;CheckOutTime &lt;font color=&quot;#666666&quot;&gt;datetime NULL&lt;/font&gt;&lt;br&gt;ApprovedBy &lt;font color=&quot;#666666&quot;&gt;int FK NULL&lt;/font&gt;&lt;br&gt;ApprovedAt &lt;font color=&quot;#666666&quot;&gt;datetime(6) NULL&lt;/font&gt;" entity="VolunteerShift" kind="associative" cols="VolunteerID|int|N|PRI;ShiftID|int|N|PRI;StatusName|varchar(40)|N|MUL;CheckInTime|datetime|Y|MUL;CheckOutTime|datetime|Y|;ApprovedBy|int|Y|MUL;ApprovedAt|datetime(6)|Y|">
-          <mxCell style="rounded=0;dashed=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fillColor=#FFFFFF;strokeColor=#333333;fontSize=11;" vertex="1" parent="1">
-            <mxGeometry x="1800" y="40" width="290" height="172" as="geometry" />
+        <object label="&lt;b&gt;VolunteerShift&lt;/b&gt; &lt;i&gt;(associative)&lt;/i&gt;&lt;br&gt;&lt;hr size=&quot;1&quot;&gt;&lt;br&gt;&lt;u&gt;VolunteerID&lt;/u&gt; &lt;font color=&quot;#666666&quot;&gt;int FK&lt;/font&gt;&lt;br&gt;&lt;u&gt;ShiftID&lt;/u&gt; &lt;font color=&quot;#666666&quot;&gt;int FK&lt;/font&gt;&lt;br&gt;StatusName &lt;font color=&quot;#666666&quot;&gt;varchar(40) FK&lt;/font&gt;&lt;br&gt;CheckInTime &lt;font color=&quot;#666666&quot;&gt;datetime NULL&lt;/font&gt;&lt;br&gt;CheckOutTime &lt;font color=&quot;#666666&quot;&gt;datetime NULL&lt;/font&gt;&lt;br&gt;ApprovedBy &lt;font color=&quot;#666666&quot;&gt;int FK NULL&lt;/font&gt;&lt;br&gt;ApprovedAt &lt;font color=&quot;#666666&quot;&gt;datetime(6) NULL&lt;/font&gt;" entity="VolunteerShift" kind="associative" cols="VolunteerID|int|N|PRI;ShiftID|int|N|PRI;StatusName|varchar(40)|N|MUL;CheckInTime|datetime|Y|MUL;CheckOutTime|datetime|Y|;ApprovedBy|int|Y|MUL;ApprovedAt|datetime(6)|Y|" id="e_VolunteerShift">
+          <mxCell parent="1" style="rounded=0;dashed=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fillColor=#FFFFFF;strokeColor=#333333;fontSize=11;" vertex="1">
+            <mxGeometry height="172" width="290" x="970" y="450" as="geometry" />
           </mxCell>
         </object>
-        <object id="e_VolunteerSkill" label="&lt;b&gt;VolunteerSkill&lt;/b&gt; &lt;i&gt;(associative)&lt;/i&gt;&lt;br&gt;&lt;hr size=&quot;1&quot;&gt;&lt;br&gt;&lt;u&gt;VolunteerID&lt;/u&gt; &lt;font color=&quot;#666666&quot;&gt;int FK&lt;/font&gt;&lt;br&gt;&lt;u&gt;SkillCode&lt;/u&gt; &lt;font color=&quot;#666666&quot;&gt;int FK&lt;/font&gt;" entity="VolunteerSkill" kind="associative" cols="VolunteerID|int|N|PRI;SkillCode|int|N|PRI">
-          <mxCell style="rounded=0;dashed=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fillColor=#FFFFFF;strokeColor=#333333;fontSize=11;" vertex="1" parent="1">
-            <mxGeometry x="480" y="792" width="290" height="82" as="geometry" />
+        <object label="&lt;b&gt;VolunteerSkill&lt;/b&gt; &lt;i&gt;(associative)&lt;/i&gt;&lt;br&gt;&lt;hr size=&quot;1&quot;&gt;&lt;br&gt;&lt;u&gt;VolunteerID&lt;/u&gt; &lt;font color=&quot;#666666&quot;&gt;int FK&lt;/font&gt;&lt;br&gt;&lt;u&gt;SkillCode&lt;/u&gt; &lt;font color=&quot;#666666&quot;&gt;int FK&lt;/font&gt;" entity="VolunteerSkill" kind="associative" cols="VolunteerID|int|N|PRI;SkillCode|int|N|PRI" id="e_VolunteerSkill">
+          <mxCell parent="1" style="rounded=0;dashed=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fillColor=#FFFFFF;strokeColor=#333333;fontSize=11;" vertex="1">
+            <mxGeometry height="82" width="360" x="470" y="590" as="geometry" />
           </mxCell>
         </object>
-        <object id="r_0" label="FromStatus" relation="fk" child="AssignmentTransition" parent="AssignmentStatus" fkcols="FromStatus" mandatory="Y">
-          <mxCell style="edgeStyle=entityRelationEdgeStyle;html=1;fontSize=9;startFill=0;endFill=0;startArrow=ERzeroToMany;endArrow=ERmandOne;strokeWidth=3;" edge="1" parent="1" source="e_AssignmentTransition" target="e_AssignmentStatus">
+        <object label="FromStatus" relation="fk" child="AssignmentTransition" parent="AssignmentStatus" fkcols="FromStatus" mandatory="Y" id="r_0">
+          <mxCell edge="1" parent="1" source="e_AssignmentTransition" style="edgeStyle=entityRelationEdgeStyle;html=1;fontSize=9;startFill=0;endFill=0;startArrow=ERzeroToMany;endArrow=ERmandOne;strokeWidth=3;entryX=-0.002;entryY=0.285;entryDx=0;entryDy=0;entryPerimeter=0;exitX=1;exitY=0.25;exitDx=0;exitDy=0;" target="e_AssignmentStatus">
+            <mxGeometry relative="1" x="0.214" as="geometry">
+              <mxPoint x="1460" y="26" as="sourcePoint" />
+              <mxPoint x="1660" y="-10.000000000000114" as="targetPoint" />
+            </mxGeometry>
+          </mxCell>
+        </object>
+        <object label="StaffRole" relation="fk" child="AssignmentTransition" parent="Role" fkcols="StaffRole" mandatory="Y" id="r_1">
+          <mxCell edge="1" parent="1" source="e_AssignmentTransition" style="edgeStyle=entityRelationEdgeStyle;html=1;fontSize=9;startFill=0;endFill=0;startArrow=ERzeroToMany;endArrow=ERmandOne;strokeWidth=3;" target="e_Role">
             <mxGeometry relative="1" as="geometry" />
           </mxCell>
         </object>
-        <object id="r_1" label="StaffRole" relation="fk" child="AssignmentTransition" parent="Role" fkcols="StaffRole" mandatory="Y">
-          <mxCell style="edgeStyle=entityRelationEdgeStyle;html=1;fontSize=9;startFill=0;endFill=0;startArrow=ERzeroToMany;endArrow=ERmandOne;strokeWidth=3;" edge="1" parent="1" source="e_AssignmentTransition" target="e_Role">
+        <object label="ToStatus" relation="fk" child="AssignmentTransition" parent="AssignmentStatus" fkcols="ToStatus" mandatory="Y" id="r_2">
+          <mxCell edge="1" parent="1" source="e_AssignmentTransition" style="edgeStyle=entityRelationEdgeStyle;html=1;fontSize=9;startFill=0;endFill=0;startArrow=ERzeroToMany;endArrow=ERmandOne;strokeWidth=3;entryX=-0.003;entryY=0.615;entryDx=0;entryDy=0;entryPerimeter=0;exitX=1;exitY=0.75;exitDx=0;exitDy=0;" target="e_AssignmentStatus">
+            <mxGeometry relative="1" x="-0.0049" y="-2" as="geometry">
+              <mxPoint as="offset" />
+              <mxPoint x="1460" y="82" as="sourcePoint" />
+              <mxPoint x="1660" y="46" as="targetPoint" />
+            </mxGeometry>
+          </mxCell>
+        </object>
+        <object label="CoordinatorID" relation="fk" child="Event" parent="StaffMember" fkcols="CoordinatorID" mandatory="Y" id="r_3">
+          <mxCell edge="1" parent="1" source="e_Event" style="edgeStyle=entityRelationEdgeStyle;html=1;fontSize=9;startFill=0;endFill=0;startArrow=ERzeroToMany;endArrow=ERmandOne;strokeWidth=1;" target="e_StaffMember">
             <mxGeometry relative="1" as="geometry" />
           </mxCell>
         </object>
-        <object id="r_2" label="ToStatus" relation="fk" child="AssignmentTransition" parent="AssignmentStatus" fkcols="ToStatus" mandatory="Y">
-          <mxCell style="edgeStyle=entityRelationEdgeStyle;html=1;fontSize=9;startFill=0;endFill=0;startArrow=ERzeroToMany;endArrow=ERmandOne;strokeWidth=3;" edge="1" parent="1" source="e_AssignmentTransition" target="e_AssignmentStatus">
+        <object label="IndicatorName" relation="fk" child="IndicatorBinding" parent="Indicator" fkcols="IndicatorName" mandatory="Y" id="r_4">
+          <mxCell edge="1" parent="1" source="e_IndicatorBinding" style="html=1;fontSize=9;startFill=0;endFill=0;startArrow=ERzeroToMany;endArrow=ERmandOne;strokeWidth=1;entryX=0.5;entryY=0;entryDx=0;entryDy=0;exitX=0.458;exitY=0.988;exitDx=0;exitDy=0;exitPerimeter=0;" target="e_Indicator">
             <mxGeometry relative="1" as="geometry" />
           </mxCell>
         </object>
-        <object id="r_3" label="CoordinatorID" relation="fk" child="Event" parent="StaffMember" fkcols="CoordinatorID" mandatory="Y">
-          <mxCell style="edgeStyle=entityRelationEdgeStyle;html=1;fontSize=9;startFill=0;endFill=0;startArrow=ERzeroToMany;endArrow=ERmandOne;strokeWidth=1;" edge="1" parent="1" source="e_Event" target="e_StaffMember">
+        <object label="IndicatorName" relation="fk" child="IndicatorValue" parent="Indicator" fkcols="IndicatorName" mandatory="Y" id="r_5">
+          <mxCell edge="1" parent="1" source="e_IndicatorValue" style="html=1;fontSize=9;startFill=0;endFill=0;startArrow=ERzeroToMany;endArrow=ERmandOne;strokeWidth=3;entryX=0.5;entryY=1;entryDx=0;entryDy=0;exitX=0.467;exitY=-0.005;exitDx=0;exitDy=0;exitPerimeter=0;" target="e_Indicator">
             <mxGeometry relative="1" as="geometry" />
           </mxCell>
         </object>
-        <object id="r_4" label="IndicatorName" relation="fk" child="IndicatorBinding" parent="Indicator" fkcols="IndicatorName" mandatory="Y">
-          <mxCell style="edgeStyle=entityRelationEdgeStyle;html=1;fontSize=9;startFill=0;endFill=0;startArrow=ERzeroToMany;endArrow=ERmandOne;strokeWidth=1;" edge="1" parent="1" source="e_IndicatorBinding" target="e_Indicator">
+        <object label="AssetName" relation="fk" child="RoleEntitlement" parent="ASSET" fkcols="AssetName" mandatory="Y" id="r_6">
+          <mxCell edge="1" parent="1" source="e_RoleEntitlement" style="html=1;fontSize=9;startFill=0;endFill=0;startArrow=ERzeroToMany;endArrow=ERmandOne;strokeWidth=3;entryX=0.479;entryY=-0.035;entryDx=0;entryDy=0;exitX=0.465;exitY=1;exitDx=0;exitDy=0;entryPerimeter=0;exitPerimeter=0;" target="e_ASSET">
+            <mxGeometry relative="1" as="geometry">
+              <mxPoint x="390" y="130" as="sourcePoint" />
+              <mxPoint x="364.04999999999995" y="410.14800000000014" as="targetPoint" />
+            </mxGeometry>
+          </mxCell>
+        </object>
+        <object label="StaffRole" relation="fk" child="RoleEntitlement" parent="Role" fkcols="StaffRole" mandatory="Y" id="r_7">
+          <mxCell edge="1" parent="1" source="e_RoleEntitlement" style="edgeStyle=entityRelationEdgeStyle;html=1;fontSize=9;startFill=0;endFill=0;startArrow=ERzeroToMany;endArrow=ERmandOne;strokeWidth=3;" target="e_Role">
             <mxGeometry relative="1" as="geometry" />
           </mxCell>
         </object>
-        <object id="r_5" label="IndicatorName" relation="fk" child="IndicatorValue" parent="Indicator" fkcols="IndicatorName" mandatory="Y">
-          <mxCell style="edgeStyle=entityRelationEdgeStyle;html=1;fontSize=9;startFill=0;endFill=0;startArrow=ERzeroToMany;endArrow=ERmandOne;strokeWidth=3;" edge="1" parent="1" source="e_IndicatorValue" target="e_Indicator">
+        <object label="EventID" relation="fk" child="Shift" parent="Event" fkcols="EventID" mandatory="Y" id="r_8">
+          <mxCell edge="1" parent="1" source="e_Shift" style="edgeStyle=orthogonalEdgeStyle;html=1;fontSize=9;startFill=0;endFill=0;startArrow=ERzeroToMany;endArrow=ERmandOne;strokeWidth=1;exitX=0.468;exitY=-0.019;exitDx=0;exitDy=0;exitPerimeter=0;libavoidRouting=1;" target="e_Event">
+            <mxGeometry relative="1" as="geometry">
+              <Array as="points">
+                <mxPoint x="1526" y="236" />
+              </Array>
+            </mxGeometry>
+          </mxCell>
+        </object>
+        <object label="StaffRole" relation="fk" child="StaffMember" parent="Role" fkcols="StaffRole" mandatory="Y" id="r_9">
+          <mxCell edge="1" parent="1" source="e_StaffMember" style="html=1;fontSize=9;startFill=0;endFill=0;startArrow=ERzeroToMany;endArrow=ERmandOne;strokeWidth=1;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;edgeStyle=orthogonalEdgeStyle;" target="e_Role">
             <mxGeometry relative="1" as="geometry" />
           </mxCell>
         </object>
-        <object id="r_6" label="AssetName" relation="fk" child="RoleEntitlement" parent="ASSET" fkcols="AssetName" mandatory="Y">
-          <mxCell style="edgeStyle=entityRelationEdgeStyle;html=1;fontSize=9;startFill=0;endFill=0;startArrow=ERzeroToMany;endArrow=ERmandOne;strokeWidth=3;" edge="1" parent="1" source="e_RoleEntitlement" target="e_ASSET">
+        <object label="VolunteerID, ShiftID" relation="fk" child="VolunteerHours" parent="VolunteerShift" fkcols="VolunteerID,ShiftID" mandatory="Y" id="r_10">
+          <mxCell edge="1" parent="1" source="e_VolunteerHours" style="edgeStyle=entityRelationEdgeStyle;html=1;fontSize=9;startFill=0;endFill=0;startArrow=ERzeroToOne;endArrow=ERmandOne;strokeWidth=3;entryX=0.48;entryY=1.001;entryDx=0;entryDy=0;entryPerimeter=0;exitX=0.5;exitY=0;exitDx=0;exitDy=0;" target="e_VolunteerShift">
+            <mxGeometry relative="1" as="geometry">
+              <mxPoint x="1300" y="840" as="targetPoint" />
+            </mxGeometry>
+          </mxCell>
+        </object>
+        <object label="ApprovedBy" relation="fk" child="VolunteerShift" parent="StaffMember" fkcols="ApprovedBy" mandatory="N" id="r_11">
+          <mxCell edge="1" parent="1" source="e_VolunteerShift" style="edgeStyle=orthogonalEdgeStyle;html=1;fontSize=9;startFill=0;endFill=0;startArrow=ERzeroToMany;endArrow=ERzeroToOne;strokeWidth=1;entryX=0.455;entryY=0.994;entryDx=0;entryDy=0;entryPerimeter=0;exitX=0.433;exitY=-0.006;exitDx=0;exitDy=0;exitPerimeter=0;libavoidRouting=1;" target="e_StaffMember">
+            <mxGeometry relative="1" x="0.0011" as="geometry">
+              <Array as="points">
+                <mxPoint x="1096" y="294" />
+              </Array>
+              <mxPoint x="1040" y="550" as="sourcePoint" />
+              <mxPoint x="949.9999999999998" y="345" as="targetPoint" />
+            </mxGeometry>
+          </mxCell>
+        </object>
+        <object label="ShiftID" relation="fk" child="VolunteerShift" parent="Shift" fkcols="ShiftID" mandatory="Y" id="r_12">
+          <mxCell edge="1" parent="1" source="e_VolunteerShift" style="edgeStyle=orthogonalEdgeStyle;html=1;fontSize=9;startFill=0;endFill=0;startArrow=ERzeroToMany;endArrow=ERmandOne;strokeWidth=3;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;libavoidRouting=1;" target="e_Shift">
+            <mxGeometry relative="1" as="geometry">
+              <Array as="points">
+                <mxPoint x="1535" y="536" />
+              </Array>
+              <mxPoint x="1189.9999999999998" y="605.0639999999999" as="sourcePoint" />
+              <mxPoint x="1889.57" y="470.0000000000002" as="targetPoint" />
+            </mxGeometry>
+          </mxCell>
+        </object>
+        <object label="StatusName" relation="fk" child="VolunteerShift" parent="AssignmentStatus" fkcols="StatusName" mandatory="Y" id="r_13">
+          <mxCell edge="1" parent="1" source="e_Shift" style="edgeStyle=orthogonalEdgeStyle;html=1;fontSize=9;startFill=0;endFill=0;startArrow=ERzeroToMany;endArrow=ERmandOne;strokeWidth=1;entryX=0.5;entryY=1;entryDx=0;entryDy=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;" target="e_AssignmentStatus">
+            <mxGeometry relative="1" as="geometry">
+              <mxPoint x="1920" y="287.5059999999999" as="sourcePoint" />
+              <mxPoint x="1911.7400000000002" y="40.00200000000002" as="targetPoint" />
+            </mxGeometry>
+          </mxCell>
+        </object>
+        <object label="VolunteerID" relation="fk" child="VolunteerShift" parent="Volunteer" fkcols="VolunteerID" mandatory="Y" id="r_14">
+          <mxCell edge="1" parent="1" source="e_VolunteerShift" style="edgeStyle=entityRelationEdgeStyle;html=1;fontSize=9;startFill=0;endFill=0;startArrow=ERzeroToMany;endArrow=ERmandOne;strokeWidth=3;" target="e_Volunteer">
             <mxGeometry relative="1" as="geometry" />
           </mxCell>
         </object>
-        <object id="r_7" label="StaffRole" relation="fk" child="RoleEntitlement" parent="Role" fkcols="StaffRole" mandatory="Y">
-          <mxCell style="edgeStyle=entityRelationEdgeStyle;html=1;fontSize=9;startFill=0;endFill=0;startArrow=ERzeroToMany;endArrow=ERmandOne;strokeWidth=3;" edge="1" parent="1" source="e_RoleEntitlement" target="e_Role">
+        <object label="SkillCode" relation="fk" child="VolunteerSkill" parent="Skill" fkcols="SkillCode" mandatory="Y" id="r_15">
+          <mxCell edge="1" parent="1" source="e_VolunteerSkill" style="edgeStyle=entityRelationEdgeStyle;html=1;fontSize=9;startFill=0;endFill=0;startArrow=ERzeroToMany;endArrow=ERmandOne;strokeWidth=3;" target="e_Skill">
             <mxGeometry relative="1" as="geometry" />
           </mxCell>
         </object>
-        <object id="r_8" label="EventID" relation="fk" child="Shift" parent="Event" fkcols="EventID" mandatory="Y">
-          <mxCell style="edgeStyle=entityRelationEdgeStyle;html=1;fontSize=9;startFill=0;endFill=0;startArrow=ERzeroToMany;endArrow=ERmandOne;strokeWidth=1;" edge="1" parent="1" source="e_Shift" target="e_Event">
-            <mxGeometry relative="1" as="geometry" />
+        <object label="VolunteerID" relation="fk" child="VolunteerSkill" parent="Volunteer" fkcols="VolunteerID" mandatory="Y" id="r_16">
+          <mxCell edge="1" parent="1" source="e_VolunteerSkill" style="edgeStyle=orthogonalEdgeStyle;html=1;fontSize=9;startFill=0;endFill=0;startArrow=ERzeroToMany;endArrow=ERmandOne;strokeWidth=3;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;libavoidRouting=1;" target="e_Volunteer">
+            <mxGeometry relative="1" x="0.1974" as="geometry">
+              <Array as="points">
+                <mxPoint x="454" y="631" />
+                <mxPoint x="454" y="478" />
+              </Array>
+              <mxPoint x="600" y="640" as="sourcePoint" />
+              <mxPoint x="420" y="450" as="targetPoint" />
+            </mxGeometry>
           </mxCell>
         </object>
-        <object id="r_9" label="StaffRole" relation="fk" child="StaffMember" parent="Role" fkcols="StaffRole" mandatory="Y">
-          <mxCell style="edgeStyle=entityRelationEdgeStyle;html=1;fontSize=9;startFill=0;endFill=0;startArrow=ERzeroToMany;endArrow=ERmandOne;strokeWidth=1;" edge="1" parent="1" source="e_StaffMember" target="e_Role">
-            <mxGeometry relative="1" as="geometry" />
-          </mxCell>
-        </object>
-        <object id="r_10" label="VolunteerID, ShiftID" relation="fk" child="VolunteerHours" parent="VolunteerShift" fkcols="VolunteerID,ShiftID" mandatory="Y">
-          <mxCell style="edgeStyle=entityRelationEdgeStyle;html=1;fontSize=9;startFill=0;endFill=0;startArrow=ERzeroToOne;endArrow=ERmandOne;strokeWidth=3;" edge="1" parent="1" source="e_VolunteerHours" target="e_VolunteerShift">
-            <mxGeometry relative="1" as="geometry" />
-          </mxCell>
-        </object>
-        <object id="r_11" label="ApprovedBy" relation="fk" child="VolunteerShift" parent="StaffMember" fkcols="ApprovedBy" mandatory="N">
-          <mxCell style="edgeStyle=entityRelationEdgeStyle;html=1;fontSize=9;startFill=0;endFill=0;startArrow=ERzeroToMany;endArrow=ERzeroToOne;strokeWidth=1;" edge="1" parent="1" source="e_VolunteerShift" target="e_StaffMember">
-            <mxGeometry relative="1" as="geometry" />
-          </mxCell>
-        </object>
-        <object id="r_12" label="ShiftID" relation="fk" child="VolunteerShift" parent="Shift" fkcols="ShiftID" mandatory="Y">
-          <mxCell style="edgeStyle=entityRelationEdgeStyle;html=1;fontSize=9;startFill=0;endFill=0;startArrow=ERzeroToMany;endArrow=ERmandOne;strokeWidth=3;" edge="1" parent="1" source="e_VolunteerShift" target="e_Shift">
-            <mxGeometry relative="1" as="geometry" />
-          </mxCell>
-        </object>
-        <object id="r_13" label="StatusName" relation="fk" child="VolunteerShift" parent="AssignmentStatus" fkcols="StatusName" mandatory="Y">
-          <mxCell style="edgeStyle=entityRelationEdgeStyle;html=1;fontSize=9;startFill=0;endFill=0;startArrow=ERzeroToMany;endArrow=ERmandOne;strokeWidth=1;" edge="1" parent="1" source="e_VolunteerShift" target="e_AssignmentStatus">
-            <mxGeometry relative="1" as="geometry" />
-          </mxCell>
-        </object>
-        <object id="r_14" label="VolunteerID" relation="fk" child="VolunteerShift" parent="Volunteer" fkcols="VolunteerID" mandatory="Y">
-          <mxCell style="edgeStyle=entityRelationEdgeStyle;html=1;fontSize=9;startFill=0;endFill=0;startArrow=ERzeroToMany;endArrow=ERmandOne;strokeWidth=3;" edge="1" parent="1" source="e_VolunteerShift" target="e_Volunteer">
-            <mxGeometry relative="1" as="geometry" />
-          </mxCell>
-        </object>
-        <object id="r_15" label="SkillCode" relation="fk" child="VolunteerSkill" parent="Skill" fkcols="SkillCode" mandatory="Y">
-          <mxCell style="edgeStyle=entityRelationEdgeStyle;html=1;fontSize=9;startFill=0;endFill=0;startArrow=ERzeroToMany;endArrow=ERmandOne;strokeWidth=3;" edge="1" parent="1" source="e_VolunteerSkill" target="e_Skill">
-            <mxGeometry relative="1" as="geometry" />
-          </mxCell>
-        </object>
-        <object id="r_16" label="VolunteerID" relation="fk" child="VolunteerSkill" parent="Volunteer" fkcols="VolunteerID" mandatory="Y">
-          <mxCell style="edgeStyle=entityRelationEdgeStyle;html=1;fontSize=9;startFill=0;endFill=0;startArrow=ERzeroToMany;endArrow=ERmandOne;strokeWidth=3;" edge="1" parent="1" source="e_VolunteerSkill" target="e_Volunteer">
-            <mxGeometry relative="1" as="geometry" />
-          </mxCell>
-        </object>
-        <object id="legend" label="&lt;b&gt;How to read this&lt;/b&gt;&lt;br&gt;Underlined = primary key. FK = foreign key. NULL = may be empty.&lt;br&gt;Double border = weak entity (part of its key comes from its parent).&lt;br&gt;Dashed border = associative entity (its key joins two or more parents).&lt;br&gt;Crow's foot: | = mandatory, o = optional, fork = many. Thick line = part of the child's key.&lt;br&gt;&lt;br&gt;&lt;i&gt;Generated from the live schema by docs/er/generate_er.py. Not drawn: the 16 generated &amp;lt;Table&amp;gt;History audit tables (one per table, see audit/) and AuditRejectedAttempt.&lt;/i&gt;">
-          <mxCell style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;fontSize=11;" vertex="1" parent="1">
-            <mxGeometry x="40" y="934.0" width="900" height="110" as="geometry" />
+        <object label="&lt;b&gt;How to read this&lt;/b&gt;&lt;br&gt;Underlined = primary key. FK = foreign key. NULL = may be empty.&lt;br&gt;Double border = weak entity (part of its key comes from its parent).&lt;br&gt;Dashed border = associative entity (its key joins two or more parents).&lt;br&gt;Crow&#39;s foot: | = mandatory, o = optional, fork = many. Thick line = part of the child&#39;s key.&lt;br&gt;&lt;br&gt;&lt;i&gt;Generated from the live schema by docs/er/generate_er.py. Not drawn: the 16 generated &amp;lt;Table&amp;gt;History audit tables (one per table, see audit/) and AuditRejectedAttempt.&lt;/i&gt;" id="legend">
+          <mxCell parent="1" style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;fontSize=11;" vertex="1">
+            <mxGeometry height="110" width="900" x="500" y="856" as="geometry" />
           </mxCell>
         </object>
       </root>
