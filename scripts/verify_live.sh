@@ -223,6 +223,18 @@ eq "every SchemaVersion row has a checksum" "$(root_q "SELECT COUNT(*) FROM Sche
 eq "every routine carries a schema_version stamp (unstamped listed)" "$(root_q "SELECT COALESCE(GROUP_CONCAT(ROUTINE_NAME),'') FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA='volunteer_db' AND ROUTINE_COMMENT NOT LIKE 'schema_version=%'")" ""
 eq "migration 2 index ix_vs_checkin_out exists" "$(root_q "SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA='volunteer_db' AND TABLE_NAME='VolunteerShift' AND INDEX_NAME='ix_vs_checkin_out'")" "2"
 
+echo
+echo "== acceptance tests (volunteer_DB/06_tests/run_tests.py)"
+rt_out="$(python3 volunteer_DB/06_tests/run_tests.py --admin-cnf "$BUILD_CNF" --allow-test-writes --results "logs/acceptance_$(date +%Y%m%d_%H%M%S).json" 2>&1)"
+rt_status=$?
+while IFS= read -r rt_line; do
+  case "$rt_line" in
+    "PASS "*) ok "${rt_line#PASS }" ;;
+    "FAIL "*) bad "${rt_line#FAIL }" "see the acceptance run above" ;;
+  esac
+done <<< "$rt_out"
+[ "$rt_status" -eq 0 ] || bad "acceptance suite exit status" "run_tests.py exited $rt_status"
+
 if [ "$SCHEMA" -eq 1 ]; then
   echo
   echo "== schema changes (ends with a rebuild)"

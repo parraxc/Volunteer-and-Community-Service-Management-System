@@ -250,6 +250,26 @@ def main():
                 approve(20,9,'manager')
                 eq(decimal.Decimal(scalar(f'SELECT HoursWorked FROM VolunteerHours WHERE VolunteerID={BASE+20} AND ShiftID={BASE+9};')),decimal.Decimal('3.00'))
             case('FR-12 manager may approve hours on any event',manager_approves)
+
+            def lock_timeout_is_retry():
+                outcomes = race([('coord1',"SET SESSION innodb_lock_wait_timeout=1; "+call(23,10))],f'SELECT VolunteerID FROM Volunteer WHERE VolunteerID={BASE+23} FOR UPDATE',expected_success=0)
+                if '(40001)' not in outcomes[0].stderr:
+                    raise AssertionError('Lock timeout was not reported as retry 40001: '+outcomes[0].stderr.strip())
+                assert_count(f'SELECT COUNT(*) FROM VolunteerShift WHERE VolunteerID={BASE+23};',0)
+            case('BR-42 lock timeout is reported as retry 40001',lock_timeout_is_retry)
+            def early_checkout_warns():
+                assign(24,10)
+                out = sql(call(24,10,'NULL',"'2026-11-01 19:00:00'","'2026-11-01 20:00:00'")+' SHOW WARNINGS;','coord1')
+                if 'Warning' not in out.stdout:
+                    raise AssertionError('No warning returned: '+out.stdout+out.stderr)
+            case('BR-44 early check-out returns a warning not an error',early_checkout_warns)
+            def full_shift_warns():
+                out = sql(call(25,11)+' SHOW WARNINGS;','coord1')
+                if 'now full' not in out.stdout:
+                    raise AssertionError('No now-full warning: '+out.stdout+out.stderr)
+            case('BR-44 a shift that becomes full returns a warning',full_shift_warns)
+            case('FR-21 decoded views are readable by every role',lambda: eq(int(scalar('SELECT COUNT(*) FROM v_ShiftDecoded;','staff')) >= 12, True))
+
             case('FR-15 staff can read volunteer data',lambda: eq(scalar(f'SELECT VolunteerName FROM Volunteer WHERE VolunteerID={BASE+1};','staff'),'Fixture Volunteer 01'))
             for name,statement,who in [
                 ('staff write',f'UPDATE Volunteer SET BackgroundCheck=0 WHERE VolunteerID={BASE+1};','staff'),

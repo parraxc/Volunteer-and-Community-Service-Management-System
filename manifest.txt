@@ -9,7 +9,7 @@ sql      audit/00_infrastructure.sql                                  07c4d79e18
 file     audit/generate_history.py                                    99e3b59e56b82063a9ad00748a2f7cec547228a69db15c1ada29686a5761a9e1
 gen      audit/generate_history.sh                                    8a6c8835f205f3324d771a519d9be132a1fb11d5307ac7b3281997a7709315b7
 sql      audit/history.generated.sql GENERATED
-sql      volunteer_DB/02_routines/01_save_assigment_procedure.sql     7aaa13ad4af795c5d63ad80477e60dda5949adcda72bdeb8005ec2a16fa3d7a4
+sql      volunteer_DB/02_routines/01_save_assigment_procedure.sql     36149a10bc63171e258bec2c1ee2351b153ef852e7107faf821404e162ca2079
 sql      volunteer_DB/02_routines/02_apporve_hours_procedures.sql     8853a9908a1e40bf5b7eec535123a9928ff17b29dbeeb5f20acf0539e3453eac
 sql      volunteer_DB/02_routines/03_indicator_function.sql           b0f9a806680d47529713ea8bdea937ca36b4302da0719a53385be8e0402bc831
 sql      volunteer_DB/03_triggers/01_event_triggers.sql               3aee1c907e89302288942adfe7945fb9312600b20d058c3a85da16b36415b676

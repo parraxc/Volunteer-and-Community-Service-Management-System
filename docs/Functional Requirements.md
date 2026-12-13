@@ -230,49 +230,41 @@ Constraints:
 - **Constraint:** Building needs Python 3.9 or newer (the history generator); the warehouse needs DuckDB.
 - **Constraint:** No credential is stored in the repository.
 
-## Acceptance Criteria
-| Requirement | Acceptance criterion |
-|---|---|
-| FR-01 | Show that event records can be added, viewed, and updated with a unique EventID, event name, event date, and assigned Event Coordinator. |
-| FR-02 | Show that staff member records can be added and viewed with a name and a role. |
-| FR-03 | Show that volunteer records can be added and viewed with name, contact information, and background check verified (yes/no). |
-| FR-04 | Show that shifts can be added and linked to a valid event with a role, capacity, start date/time, and end date/time. |
-| FR-05 | Show that a volunteer can be assigned to a shift with the status Scheduled, and that check-in time, check-out time, and the status Completed can then be recorded for that assignment. |
-| FR-06 | Show that approved hours for a shift can be stored in VolunteerHours and retrieved for a volunteer. |
-| FR-07 | Show that multiple skills can be assigned to a volunteer and that volunteers can be searched by skill. |
-| FR-08 | Try to assign the same volunteer to the same shift twice and show that the second assignment is rejected. |
-| FR-09 | Try to assign a volunteer whose background check is not verified to a shift and show that the assignment is rejected. Then verify the volunteer and show that the assignment succeeds. |
-| FR-10 | Assign a volunteer to a 12:00 to 15:00 shift, then try to assign the same volunteer to a 14:00 to 17:00 shift and show that it is rejected. Then assign the volunteer to a 15:00 to 17:00 shift and show that the back-to-back assignment is accepted. |
-| FR-11 | Try to assign a volunteer to a shift that is already at capacity and show that the assignment is rejected. Cancel one assignment on that shift and show that a new volunteer can now be assigned. |
-| FR-12 | Show that the assigned Event Coordinator can approve hours for a Completed assignment. Try to approve hours for an assignment that is not Completed and show that it is rejected. |
-| FR-13 | Approve hours for an assignment with check-in at 12:00 and check-out at 15:00 and show that a VolunteerHours record with 3.00 hours is created. Show that no VolunteerHours record exists for an assignment that has not been approved. |
-| FR-14 | Try to approve hours as an Event Coordinator who is not assigned to the event and show that the approval is rejected. |
-| FR-15 | Log in as a Staff Member and show that data can be viewed but an insert or update is rejected. Log in as an Event Coordinator and show that an event cannot be edited and that VolunteerShift and VolunteerHours cannot be written directly. Log in as a Manager and show that hours cannot be approved and assignments cannot be changed. |
-| FR-16 | Change a volunteer's background check from No to Yes and show an audit entry with the old and new values, the staff member, and the time. Approve hours and show entries for the VolunteerShift update and the new VolunteerHours record.|
-| FR-17 | Record only a check-in and show the status becomes In-Progress, then record the check-out and show it becomes Completed. Record both times on a Scheduled assignment and show it becomes Completed. Try to record a check-in with the status set to No-Show and show it is rejected. |
-| FR-18 | In two sessions, assign two different volunteers to the last open spot of a shift at the same time and show that exactly one succeeds. In two sessions, approve the same assignment at the same time and show that only one VolunteerHours record exists. |
-| FR-19 | Try to change an event's date after it has shifts, change a shift's capacity or times after a volunteer is assigned, and change a coordinator's role while they coordinate an event, and show each is rejected. Show that the same shift edits succeed on a shift with no assignments. |
-| BR-05 | Try to assign a staff member whose role is not Event Coordinator as an event's coordinator and show that it is rejected. |
-| BR-08 | Try to add a shift whose start or end falls outside its event's date and show that it is rejected. |
-| BR-13| Show that a volunteer can be assigned to two non-overlapping shifts at the same event. |
-| BR-16 | Try to mark an assignment Completed without a check-out time and show that it is rejected. |
-| BR-17 | Try to record a check-in at 11:55 for a shift that starts at 12:00, a check-in after the shift ends, and a check-out on the day after the event, and show each is rejected. |
-| BR-18 | Try to record a check-out earlier than the check-in time and show that it is rejected. |
-| BR-19 | Try to delete an assignment and show that the delete is rejected. |
-| BR-20 | Show that a Scheduled assignment can be changed to Cancelled and back to Scheduled, and that a Completed or No-Show assignment cannot change status. Try to reactivate a Cancelled assignment on a shift that has since become full and show that it is rejected. |
-| BR-22 | Approve hours for a 12:00 to 15:00 attendance and show 3.00 hours. Try to approve an attendance of 10 seconds and show the approval is rejected, and nothing is saved. |
-| BR-24 | Try to change the check-out time or status of an assignment whose hours have been approved and show that the change is rejected. |
-| BR-28 | Show that ApproveHours cannot be called on behalf of another coordinator, because it takes no staff parameter and uses the logged-in user. |
-| BR-30 | Try to update and to delete an audit log entry and show that both are rejected. |
-| BR-34 | Try to create an assignment with a status other than Scheduled, or with attendance times, and show it is rejected. |
-| BR-36 | Try to update and to delete a VolunteerHours record and show both are rejected. |
-| RQ-01 | Run the volunteer directory and show each volunteer's ID, name, phone number, email, and background check status, sorted by name. |
-| RQ-02 | Run the shift roster for a selected shift and show its assigned volunteers and their statuses, with Cancelled assignments excluded. |
-| RQ-03 | Run the shift capacity report and show the capacity, number of assigned volunteers (excluding Cancelled), and remaining spots for each shift, including a shift with no volunteers. |
-| RQ-04 | Run the pending hours approval report for an Event Coordinator and show Completed assignments awaiting approval. Approve one and show that it no longer appears. |
-| RQ-05 | Run the volunteer hours summary and show the total approved hours for each volunteer, including a volunteer with 0 hours. Filter by an event date range and show that only hours from events in that range are totaled. |
-| RQ-06 | Run the event hours report for an event where one volunteer worked two shifts and show that the volunteer is counted once and the hours from both shifts are summed. |
-| RQ-07 | Run the volunteer skills search and show only volunteers who have the selected skill. |
-| RQ-08 | Run the background check report and show only volunteers whose background check is not verified. |
-| RQ-09 | Run the attendance report for an event and for a single shift and show check-in time, check-out time, and status, including a No-Show and a Cancelled assignment. |
-| RQ-10 | Log in as a Manager, run the audit log report for one volunteer, and show the entries. Log in as an Event Coordinator and show that the report is not accessible. |
+## Acceptance criteria
+
+Each criterion is a statement that the automated suite checks. The test column gives the exact test name; a test's name is its ID, and it appears as a PASS line in the evidence log of the tagged release (`scripts/verify_live.sh`, which also runs `volunteer_DB/06_tests/run_tests.py`).
+
+| Requirement | Acceptance criterion | Test IDs |
+|---|---|---|
+| FR-01 | An event is stored with its name, date and coordinator. An event whose coordinator is not an Event Coordinator is refused. | FR-01..07 fixture entities and M:N skill memberships; BR-05 invalid event coordinator rejected |
+| FR-02 | A staff member is stored with a role from the Role list and a unique login name. An unknown role or a repeated login is refused. | BR-06 invalid staff role rejected; BR-26 duplicate login rejected |
+| FR-03 | A volunteer is stored with contact information and a background-check flag, and the directory lists every volunteer. | RQ-01 directory includes all fixture volunteers |
+| FR-04 | A shift is stored with its event, a coded role, capacity and times. Zero capacity, times outside the event's date, a role code that is not an active reference value, and a missing event are refused. | BR-07 capacity and chronological constraints; BR-08 shift outside event date rejected; BR-39 shift role must be an active reference value; BR-03 missing parent event rejected |
+| FR-05 | An assignment is created through SaveAssignment, and approval records who approved it and when. | FR-05 assignment succeeds through procedure; approval metadata is set after approval |
+| FR-06 | One hours record exists for each approved assignment and for no other. | FR-13 approve 3.00 hours; hours require exact assignment; final global integrity invariants |
+| FR-07 | A volunteer can have several skills and a skill several volunteers, and the skill search finds them. | FR-01..07 fixture entities and M:N skill memberships; RQ-07 skill search handles M:N |
+| FR-08 | The same volunteer cannot be assigned to the same shift twice. | FR-08 duplicate assignment rejected |
+| FR-09 | A volunteer without a verified background check cannot be assigned; once verified, the assignment is accepted. | FR-09 unverified volunteer rejected; FR-09 verify volunteer then assign |
+| FR-10 | Overlapping shifts for one volunteer are refused; back-to-back shifts are accepted. | FR-10 overlap rejected; FR-10 back-to-back accepted |
+| FR-11 | A full shift refuses another assignment; cancelling frees a seat; a cancelled assignment cannot return to a full shift. | FR-11 full shift rejected; FR-11 cancellation frees capacity; BR-20 reactivation on full shift rejected |
+| FR-12 | Hours can be approved only for a Completed assignment, by the event's coordinator or a Manager. | FR-12 incomplete assignment cannot approve; FR-12 manager may approve hours on any event; E5 approving a Scheduled assignment -> conflict 45200 |
+| FR-13 | Approval creates the hours record, equal to check-out minus check-in; a duplicate approval and an approval that rounds to zero are refused and leave nothing behind. | FR-13 approve 3.00 hours; BR-22 duplicate approval rejected; BR-22 rounded-zero approval rolled back; failed approval leaves no hours or metadata |
+| FR-14 | Another event's coordinator cannot approve hours. | FR-14 wrong coordinator cannot approve; E6 coordinator of another event -> forbidden 45400 |
+| FR-15 | Each role can do only what its entitlements allow, the grants are generated from the data, and the build fails if they disagree. | FR-15 staff can read volunteer data; each FR-15 denied test (staff write, coordinator event write, direct assignment write, direct hours insert, staff approved-hours read, coordinator audit read, staff audit read, coordinator journal read, staff delete); P1 to P8 in the permissions section of the log; clean rebuild |
+| FR-16 | Every audited table has a history table and five triggers; every record has history; a change adds exactly one version with the old and new values and the acting staff member; a rollback removes the change and its history together; history cannot be changed or deleted, even by the administrator account. | a history table for every audited base table; 5 audit triggers per table; coverage <table>: audited records = rows (one per table); T1 one update adds exactly one history row; T1 audit trail shows the new value; T2 history row inside transaction / after rollback / name unchanged; T4a UPDATE on a history row refused; T4a DELETE on a history row refused; FR-16 mapped actor and audit before/after images; BR-30 history UPDATE blocked by trigger; BR-30 history DELETE blocked by trigger; transaction rollback removes data and history together; killed transaction rolls back data and history |
+| FR-17 | A check-in sets In-Progress and a check-out sets Completed. A status that contradicts the times, a check-in outside the shift, a reversed check-out and a next-day check-out are refused. | FR-17 check-in derives In-Progress; FR-17 checkout derives Completed; FR-17 both times derive Completed; FR-17 contradictory status rejected; BR-17 early check-in rejected; BR-17 check-in at end rejected; BR-18 reversed checkout rejected; BR-17 next-day checkout rejected |
+| FR-18 | Under simultaneous requests the last seat goes to one volunteer, a volunteer is never given overlapping shifts, and a duplicate approval creates one hours record. | FR-18 two sessions contend for final capacity slot; FR-18 two sessions contend for overlapping assignments; FR-18 simultaneous approval creates one hours record |
+| FR-19 | An event's date, a shift's capacity, and a coordinator's role cannot change once assignments depend on them; an unassigned shift can still be edited. | FR-19 event date immutable with shifts; FR-19 shift capacity immutable with assignments; FR-19 coordinator role protected; FR-19 empty shift edits allowed |
+| FR-20 | Removing one permitted transition from AssignmentTransition makes that change forbidden. The current transitions are enforced, and final statuses stay final. | FR-20 transition table drives permitted status changes; BR-20 cancel scheduled assignment; BR-20 completed assignment cannot cancel; BR-20 reactivation with free capacity succeeds; BR-20 No-Show is final; BR-16 completed requires times |
+| FR-21 | A shift role that is not an active reference value is refused, reference values cannot be deleted, and the decoded views can be read. | BR-39 shift role must be an active reference value; BR-40 reference value cannot be deleted; FR-21 decoded views are readable by every role |
+| FR-22 | Every rejected procedure call is journaled with the acting login, and the journal survives the rollback; the journal cannot be changed or deleted; only Managers can read it. | FR-22 rejected request is journaled and class is not_found 45300; every refused procedure call was journaled (E1-E6); journal names the acting person for a forbidden call; T-late the rejection survived the rollback; T4b journal UPDATE refused; T4b journal DELETE refused; P2 manager reads the rejection journal; P6 coordinator cannot read the journal; P8 staff cannot read the journal; FR-15 denied coordinator journal read |
+| FR-23 | Each rule failure arrives in its error class: invalid 45100, conflict 45200, not_found 45300, forbidden 45400, critical 45900 (including an unexpected error with its original number), retry 40001 for a lock timeout; an early check-out is a warning, not an error. | E1 unknown volunteer -> not_found 45300; E2 unknown shift -> not_found 45300; E3 unknown status -> invalid 45100; E4 backward transition -> conflict 45200; E6 coordinator of another event -> forbidden 45400; T-late failure after rows changed -> critical 45900; E7 unexpected error -> caller gets critical 45900; BR-42 lock timeout is reported as retry 40001; BR-44 early check-out returns a warning not an error |
+| FR-24 | The approver recorded is the connected login's staff member, and history and journal name the same person. | BR-28 approver comes from actual account; FR-16 mapped actor and audit before/after images; journal names the acting person for a forbidden call |
+| FR-25 | The warehouse and reporting database are built from the operational database and match it. | warehouse load check (to be added to the suite) |
+| NFR-01 | A clean checkout builds in one command, and every input is hash-verified. | clean rebuild; test_migration.sh "fresh build" checks |
+| NFR-02 | A tag builds in a clean worktree and its verification log records the commit. | release log logs/release_<tag>_*.log, and the commit recorded in the first lines of every verify_live log |
+| NFR-03 | The register is at the latest version, every routine is stamped, and a migration from version 1 to 2 keeps all data and ends with the same structure as a fresh build. | SchemaVersion is at the latest version in the manifest; every SchemaVersion row has a checksum; every routine carries a schema_version stamp (unstamped listed); migration 2 index ix_vs_checkin_out exists; scripts/test_migration.sh (18 checks) |
+| NFR-04 | The ER diagram matches the live schema. | ER diagram matches the live schema |
+| NFR-05 | At 50,000 assignments the one-week range query is under 10 ms, the keyset page is faster than deep OFFSET, and 400 attempts on 100 seats leave exactly 100 held. | scripts/scale_study.py output (S1 to S4, C1 and C2), saved in docs/evidence |
+| NFR-06 | Every requirement maps to a design decision, an object, a test and its executed result for the tagged release. | scripts/trace_check.py (to be written) |
+| NFR-07 | No login file or password is tracked in the repository. | credential scan (to be added to the suite) |

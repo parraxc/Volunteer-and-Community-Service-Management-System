@@ -209,14 +209,21 @@ BEGIN
     FROM VolunteerShift
     WHERE VolunteerID = p_VolunteerID AND ShiftID = p_ShiftID;
 
+    SET v_msg = NULL;
     IF p_CheckOutTime IS NOT NULL AND p_CheckOutTime < v_shift_end THEN
         SET v_early = TIMESTAMPDIFF(MINUTE, p_CheckOutTime, v_shift_end);
-        SET v_msg = CONCAT('Warning: Check-out is ', v_early, ' minutes before the shift ends');
-        SIGNAL SQLSTATE '01000' SET MESSAGE_TEXT = v_msg;
+        SET v_msg = CONCAT('Check-out is ', v_early, ' minutes before the shift ends');
     END IF;
 
     IF v_seats >= v_cap AND (v_action = 'ASSIGNED' OR p_Status <=> v_initial) THEN
-        SET v_msg = CONCAT('Warning: Shift ', p_ShiftID, ' is now full (', v_seats, ' of ', v_cap, ')');
+        SET v_msg = CONCAT_WS('; ', v_msg, CONCAT('Shift ', p_ShiftID, ' is now full (', v_seats, ' of ', v_cap, ')'));
+    END IF;
+
+    -- A call can deliver only one warning: every SIGNAL, and every IF evaluated after one,
+    -- clears the warnings before it. So the conditions are decided first and reported by a
+    -- single SIGNAL that is the last statement of the procedure.
+    IF v_msg IS NOT NULL THEN
+        SET v_msg = CONCAT('Warning: ', v_msg);
         SIGNAL SQLSTATE '01000' SET MESSAGE_TEXT = v_msg;
     END IF;
 END $$
