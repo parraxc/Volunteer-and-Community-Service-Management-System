@@ -10,7 +10,7 @@ JOIN Shift s ON s.EventID = e.EventID
 JOIN VolunteerShift vs ON vs.ShiftID = s.ShiftID
 JOIN Volunteer v ON v.VolunteerID = vs.VolunteerID
 WHERE e.CoordinatorID = @report_coordinator_id
-  AND vs.Status = 'Completed' AND vs.ApprovedAt IS NULL
+  AND vs.StatusName = 'Completed' AND vs.ApprovedAt IS NULL
   AND NOT EXISTS (
       SELECT 1 FROM VolunteerHours vh
       WHERE vh.VolunteerID = vs.VolunteerID AND vh.ShiftID = vs.ShiftID

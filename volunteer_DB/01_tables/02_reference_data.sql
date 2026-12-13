@@ -97,3 +97,10 @@ INSERT INTO RoleEntitlement (StaffRole, AssetName, Permission) VALUES
 
 
 
+
+-- Reports and the client need to read which statuses exist and which hold a seat.
+INSERT INTO Asset (AssetName, AssetType) VALUES ('AssignmentStatus','TABLE');
+INSERT INTO RoleEntitlement (StaffRole, AssetName, Permission, Scope) VALUES
+  ('Manager','AssignmentStatus','SELECT','ALL'),
+  ('Event Coordinator','AssignmentStatus','SELECT','ALL'),
+  ('Staff Member','AssignmentStatus','SELECT','ALL');

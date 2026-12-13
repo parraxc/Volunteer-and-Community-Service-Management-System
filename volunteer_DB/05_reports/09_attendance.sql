@@ -2,7 +2,7 @@ USE volunteer_db;
 
 -- RQ-09: NULL filters = all events/shifts. Include EVERY assignment status.
 SELECT e.EventID, e.EventName, s.ShiftID, s.ShiftRole,
-       v.VolunteerID, v.VolunteerName, vs.CheckInTime, vs.CheckOutTime, vs.Status
+       v.VolunteerID, v.VolunteerName, vs.CheckInTime, vs.CheckOutTime, vs.StatusName AS Status
 FROM Event e
 JOIN Shift s ON s.EventID = e.EventID
 JOIN VolunteerShift vs ON vs.ShiftID = s.ShiftID

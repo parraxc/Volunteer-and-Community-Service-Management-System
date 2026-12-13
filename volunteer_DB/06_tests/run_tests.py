@@ -22,10 +22,14 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--mysql', default='mysql', help='Path to MySQL client executable')
     p.add_argument('--admin-login-path', help='mysql_config_editor login path for a deployment account')
+    p.add_argument('--admin-cnf', help='MySQL option file with [client] user and password, kept outside the repo')
     p.add_argument('--admin-user', default='root', help='Used when --admin-login-path is absent')
     p.add_argument('--socket', help='Local test server socket; overrides TCP host/port')
     p.add_argument('--host', default='127.0.0.1')
     p.add_argument('--port', default='3306')
+    p.add_argument('--manager-role', default='manager_role', help='MySQL role granted to the Manager test account')
+    p.add_argument('--coordinator-role', default='coordinator_role', help='MySQL role granted to the coordinator test accounts')
+    p.add_argument('--staff-role', default='staff_role', help='MySQL role granted to the Staff test account')
     p.add_argument('--allow-test-writes', action='store_true', help='Confirm this is a disposable course database')
     p.add_argument('--results', help='Write JSON evidence (contains no passwords)')
     args = p.parse_args()
@@ -33,7 +37,8 @@ def main():
         p.error('Pass --allow-test-writes only for a disposable volunteer_db; fixture rows remain until rebuild.')
     endpoint = ['--protocol=SOCKET', '--socket='+args.socket] if args.socket else [
         '--protocol=TCP', '--host='+args.host, '--port='+args.port]
-    admin = ([args.mysql, '--login-path='+args.admin_login_path] if args.admin_login_path else
+    admin = ([args.mysql, '--defaults-extra-file='+args.admin_cnf] if args.admin_cnf else
+             [args.mysql, '--login-path='+args.admin_login_path] if args.admin_login_path else
              [args.mysql, '--no-defaults', '--user='+args.admin_user])
     common = endpoint + ['--default-character-set=utf8mb4', '--batch', '--raw',
                          '--skip-column-names', '--connect-timeout=10', '--unbuffered',
@@ -130,9 +135,13 @@ def main():
             if int(scalar(f'SELECT COUNT(*) FROM Volunteer WHERE VolunteerID BETWEEN {BASE} AND {BASE+999};')):
                 raise AssertionError('Fixture IDs already exist; rebuild the disposable database before rerunning.')
             # Unique short account names; accounts are removed in finally. Secrets live only in mode-600 files.
+            for role in (args.manager_role, args.coordinator_role, args.staff_role):
+                if int(scalar(f"SELECT COUNT(*) FROM mysql.user WHERE User='{role}';")) == 0:
+                    found = scalar("SELECT IFNULL(GROUP_CONCAT(User),'(none)') FROM mysql.user WHERE account_locked='Y' AND User NOT LIKE 'mysql.%';")
+                    raise AssertionError(f"MySQL role '{role}' does not exist. Locked accounts/roles found: {found}. Pass --manager-role, --coordinator-role and --staff-role.")
             tag = secrets.token_hex(3)
-            for who, role in [('manager','manager_role'),('coord1','coordinator_role'),
-                              ('coord2','coordinator_role'),('staff','staff_role')]:
+            for who, role in [('manager',args.manager_role),('coord1',args.coordinator_role),
+                              ('coord2',args.coordinator_role),('staff',args.staff_role)]:
                 user = f'vt_{who}_{tag}'
                 password = secrets.token_hex(24)
                 sql(f"CREATE USER '{user}'@'localhost' IDENTIFIED BY '{password}';")
@@ -162,23 +171,30 @@ def main():
                       (9,2,4,12,15),(10,1,4,19,21),(11,1,1,12,15),(12,1,4,12,15)]
             for sid,eid,cap,start,end in shifts:
                 day='2026-11-02' if eid==2 else '2026-11-01'
-                sql(f"INSERT INTO Shift VALUES ({BASE+sid},{BASE+eid},'Fixture Shift {sid}',{cap},'{day} {start:02}:00:00','{day} {end:02}:00:00');")
+                sql(f"INSERT INTO Shift VALUES ({BASE+sid},{BASE+eid},'FLOATER',{cap},'{day} {start:02}:00:00','{day} {end:02}:00:00');")
             sql(f"INSERT INTO Skill VALUES ({BASE+1},'Fixture Skill A','Test skill'),({BASE+2},'Fixture Skill B','Second test skill'); INSERT INTO VolunteerSkill VALUES ({BASE+1},{BASE+1}),({BASE+1},{BASE+2}),({BASE+2},{BASE+1});")
 
             case('FR-01..07 fixture entities and M:N skill memberships', lambda: assert_count(f'SELECT COUNT(*) FROM VolunteerSkill WHERE VolunteerID={BASE+1};',2))
             case('BR-05 invalid event coordinator rejected',lambda: reject(f"INSERT INTO Event VALUES ({BASE+99},'Invalid','2026-11-01',{BASE+1});",'coordinator'))
-            case('BR-06 invalid staff role rejected',lambda: reject(f"UPDATE StaffMember SET StaffRole='Invalid' WHERE StaffID={BASE+4};",'chk_staff_role'))
+            case('BR-06 invalid staff role rejected',lambda: reject(f"UPDATE StaffMember SET StaffRole='Invalid' WHERE StaffID={BASE+4};",'foreign key constraint'))
             case('BR-07 capacity and chronological constraints',lambda: reject(f'UPDATE Shift SET Capacity=0 WHERE ShiftID={BASE+12};','chk_shift_capacity'))
-            case('BR-08 shift outside event date rejected',lambda: reject(f"UPDATE Shift SET EndDateTime='2026-11-02 15:00:00' WHERE ShiftID={BASE+12};",'event date'))
-            case('BR-03 missing parent event rejected',lambda: reject(f"INSERT INTO Shift VALUES ({BASE+99},{BASE+999},'Orphan',1,'2026-11-01 12:00:00','2026-11-01 15:00:00');",'foreign key constraint'))
+            case('BR-08 shift outside event date rejected',lambda: reject(f"UPDATE Shift SET EndDateTime='2026-11-02 15:00:00' WHERE ShiftID={BASE+12};",'its event'))
+            case('BR-03 missing parent event rejected',lambda: reject(f"INSERT INTO Shift VALUES ({BASE+99},{BASE+999},'FLOATER',1,'2026-11-01 12:00:00','2026-11-01 15:00:00');",'event'))
             case('hours require exact assignment',lambda: reject(f'INSERT INTO VolunteerHours VALUES ({BASE+30},{BASE+12},1);','foreign key constraint'))
             case('BR-26 duplicate login rejected',lambda: reject(f"INSERT INTO StaffMember VALUES ({BASE+99},'Duplicate','Manager','{names['manager']}');",'Duplicate'))
+            case('BR-39 shift role must be an active reference value',lambda: reject(f"INSERT INTO Shift VALUES ({BASE+98},{BASE+1},'NOT_A_ROLE',1,'2026-11-01 12:00:00','2026-11-01 15:00:00');",'not a valid value'))
+            case('BR-40 reference value cannot be deleted',lambda: reject('DELETE FROM IndicatorValue LIMIT 1;','(45'))
             case('FR-09 unverified volunteer rejected',lambda: reject(call(6,1),'background','coord1'))
-            case('BR-37 nonexistent volunteer rejected',lambda: reject(call(999,1),'Volunteer not found','coord1'))
-            case('BR-37 nonexistent shift rejected',lambda: reject(call(1,999),'Shift not found','coord1'))
+            case('BR-43 nonexistent volunteer rejected',lambda: reject(call(999,1),'does not exist','coord1'))
+            case('BR-43 nonexistent shift rejected',lambda: reject(call(1,999),'does not exist','coord1'))
+            def journaled():
+                before = int(scalar('SELECT COUNT(*) FROM AuditRejectedAttempt;'))
+                reject(call(998,1), '(45300)', 'coord1')
+                eq(int(scalar('SELECT COUNT(*) FROM AuditRejectedAttempt;')) - before, 1)
+            case('FR-22 rejected request is journaled and class is not_found 45300',journaled)
             case('BR-34 new attendance rejected',lambda: reject(call(3,8,'NULL',"'2026-11-01 12:00:00'"),'new assignment','coord1'))
             case('FR-05 assignment succeeds through procedure',lambda: assign(1,1))
-            case('FR-08 duplicate assignment rejected',lambda: reject(call(1,1),'already exists','coord1'))
+            case('FR-08 duplicate assignment rejected',lambda: reject(call(1,1),'is already assigned','coord1'))
             case('FR-11 full shift rejected',lambda: reject(call(2,1),'capacity','coord1'))
             case('FR-10 overlap rejected',lambda: reject(call(1,2),'overlap','coord1'))
             case('FR-10 back-to-back accepted',lambda: assign(1,3))
@@ -191,60 +207,79 @@ def main():
             case('FR-09 verify volunteer then assign',lambda: (sql(f'UPDATE Volunteer SET BackgroundCheck=1 WHERE VolunteerID={BASE+6};','coord1'),assign(6,4)))
             case('BR-17 early check-in rejected',lambda: reject(call(1,1,'NULL',"'2026-11-01 11:55:00'"),'within the shift','coord1'))
             case('BR-17 check-in at end rejected',lambda: reject(call(1,1,'NULL',"'2026-11-01 15:00:00'"),'within the shift','coord1'))
-            case('FR-17 check-in derives In-Progress',lambda: (assign(1,1,'NULL',"'2026-11-01 12:00:00'"),eq(scalar(f'SELECT Status FROM VolunteerShift WHERE VolunteerID={BASE+1} AND ShiftID={BASE+1};'),'In-Progress')))
-            case('BR-18 reversed checkout rejected',lambda: reject(call(1,1,'NULL','NULL',"'2026-11-01 11:00:00'"),'chk_vshift_checkout','coord1'))
+            case('FR-17 check-in derives In-Progress',lambda: (assign(1,1,'NULL',"'2026-11-01 12:00:00'"),eq(scalar(f'SELECT StatusName FROM VolunteerShift WHERE VolunteerID={BASE+1} AND ShiftID={BASE+1};'),'In-Progress')))
+            case('BR-18 reversed checkout rejected',lambda: reject(call(1,1,'NULL','NULL',"'2026-11-01 11:00:00'"),'check constraint','coord1'))
             case('BR-17 next-day checkout rejected',lambda: reject(call(1,1,'NULL','NULL',"'2026-11-02 15:00:00'"),'event date','coord1'))
-            case('FR-17 checkout derives Completed',lambda: (assign(1,1,'NULL','NULL',"'2026-11-01 15:00:00'"),eq(scalar(f'SELECT Status FROM VolunteerShift WHERE VolunteerID={BASE+1} AND ShiftID={BASE+1};'),'Completed')))
-            case('BR-20 completed assignment cannot cancel',lambda: reject(call(1,1,"'Cancelled'"),'status change','coord1'))
-            case('BR-16 completed requires times',lambda: reject(call(6,4,"'Completed'"),'chk_vshift_status_time','coord1'))
+            case('FR-17 checkout derives Completed',lambda: (assign(1,1,'NULL','NULL',"'2026-11-01 15:00:00'"),eq(scalar(f'SELECT StatusName FROM VolunteerShift WHERE VolunteerID={BASE+1} AND ShiftID={BASE+1};'),'Completed')))
+            case('BR-20 completed assignment cannot cancel',lambda: reject(call(1,1,"'Cancelled'"),'no role may change','coord1'))
+            case('BR-16 completed requires times',lambda: reject(call(6,4,"'Completed'"),'do not match the status','coord1'))
             case('FR-17 contradictory status rejected',lambda: reject(call(6,4,"'No-Show'","'2026-11-01 08:00:00'"),'contradicts','coord1'))
             case('FR-17 both times derive Completed',lambda: assign(6,4,'NULL',"'2026-11-01 08:00:00'","'2026-11-01 10:00:00'"))
-            case('FR-14 wrong coordinator cannot approve',lambda: reject(f'CALL ApproveHours({BASE+1},{BASE+1});','assigned Event Coordinator','coord2'))
+            case('FR-14 wrong coordinator cannot approve',lambda: reject(f'CALL ApproveHours({BASE+1},{BASE+1});','Only the coordinator of event','coord2'))
             case('FR-12 incomplete assignment cannot approve',lambda: reject(f'CALL ApproveHours({BASE+1},{BASE+3});','Completed','coord1'))
             case('FR-13 approve 3.00 hours',lambda: (approve(1,1),eq(decimal.Decimal(scalar(f'SELECT HoursWorked FROM VolunteerHours WHERE VolunteerID={BASE+1} AND ShiftID={BASE+1};')),decimal.Decimal('3.00'))))
             case('BR-22 duplicate approval rejected',lambda: reject(f'CALL ApproveHours({BASE+1},{BASE+1});','already approved','coord1'))
             case('BR-24 approved attendance immutable',lambda: reject(call(1,1,'NULL','NULL',"'2026-11-01 14:30:00'"),'approved','coord1'))
-            case('approval flag agrees with metadata',lambda: eq(scalar(f'SELECT HoursApproved FROM VolunteerShift WHERE VolunteerID={BASE+1} AND ShiftID={BASE+1};'),'1'))
+            case('approval metadata is set after approval',lambda: eq(scalar(f'SELECT ApprovedAt IS NOT NULL FROM VolunteerShift WHERE VolunteerID={BASE+1} AND ShiftID={BASE+1};'),'1'))
             case('BR-28 approver comes from actual account',lambda: eq(scalar(f'SELECT ApprovedBy FROM VolunteerShift WHERE VolunteerID={BASE+1} AND ShiftID={BASE+1};'),str(BASE+2)))
-            case('BR-19 assignment DELETE blocked by trigger',lambda: reject(f'DELETE FROM VolunteerShift WHERE VolunteerID={BASE+1} AND ShiftID={BASE+3};','prohibited'))
-            case('BR-36 hours UPDATE blocked by trigger',lambda: reject(f'UPDATE VolunteerHours SET HoursWorked=1 WHERE VolunteerID={BASE+1} AND ShiftID={BASE+1};','prohibited'))
-            case('BR-36 hours DELETE blocked by trigger',lambda: reject(f'DELETE FROM VolunteerHours WHERE VolunteerID={BASE+1} AND ShiftID={BASE+1};','prohibited'))
-            case('BR-30 audit UPDATE blocked by trigger',lambda: reject(f"UPDATE AuditLog SET RecordId='x' WHERE TableName='Volunteer' AND RecordId='VolunteerID={BASE+1}';",'prohibited'))
-            case('BR-30 audit DELETE blocked by trigger',lambda: reject(f"DELETE FROM AuditLog WHERE TableName='Volunteer' AND RecordId='VolunteerID={BASE+1}';",'prohibited'))
+            case('BR-19 assignment DELETE blocked by trigger',lambda: reject(f'DELETE FROM VolunteerShift WHERE VolunteerID={BASE+1} AND ShiftID={BASE+3};','cannot be deleted'))
+            case('BR-36 hours UPDATE blocked by trigger',lambda: reject(f'UPDATE VolunteerHours SET HoursWorked=1 WHERE VolunteerID={BASE+1} AND ShiftID={BASE+1};','cannot be changed'))
+            case('BR-36 hours DELETE blocked by trigger',lambda: reject(f'DELETE FROM VolunteerHours WHERE VolunteerID={BASE+1} AND ShiftID={BASE+1};','cannot be deleted'))
+            case('BR-30 history UPDATE blocked by trigger',lambda: reject("UPDATE SkillHistory SET SkillName='x' WHERE AuditVersionId = 1;",'(45900)'))
+            case('BR-30 history DELETE blocked by trigger',lambda: reject("DELETE FROM SkillHistory WHERE AuditVersionId = 1;",'(45900)'))
             case('FR-19 event date immutable with shifts',lambda: reject(f"UPDATE Event SET EventDate='2026-11-04' WHERE EventID={BASE+1};",'once'))
             case('FR-19 shift capacity immutable with assignments',lambda: reject(f'UPDATE Shift SET Capacity=8 WHERE ShiftID={BASE+1};','once'))
             case('FR-19 coordinator role protected',lambda: reject(f"UPDATE StaffMember SET StaffRole='Staff Member' WHERE StaffID={BASE+2};",'coordinates'))
             case('FR-19 empty shift edits allowed',lambda: sql(f'UPDATE Shift SET Capacity=8 WHERE ShiftID={BASE+12};','coord1'))
+
+            # Workflow is data (FR-20): remove one permitted transition for the coordinator role and the change is refused.
+            def workflow_is_data():
+                assign(21, 10)
+                sql("DELETE FROM AssignmentTransition WHERE FromStatus='Scheduled' AND ToStatus='No-Show' AND StaffRole='Event Coordinator';")
+                try:
+                    reject(call(21,10,"'No-Show'"), '(45400)', 'coord1')
+                finally:
+                    sql("INSERT INTO AssignmentTransition (FromStatus,ToStatus,StaffRole) VALUES ('Scheduled','No-Show','Event Coordinator');")
+                assign(21, 10, "'No-Show'")
+            case('FR-20 transition table drives permitted status changes',workflow_is_data)
+
+            case('BR-21 coordinator may assign on any event',lambda: assign(22,9))
+            case('BR-21 manager may assign on any event',lambda: assign(20,9,who='manager'))
+            def manager_approves():
+                assign(20,9,'NULL',"'2026-11-02 12:00:00'","'2026-11-02 15:00:00'",who='manager')
+                approve(20,9,'manager')
+                eq(decimal.Decimal(scalar(f'SELECT HoursWorked FROM VolunteerHours WHERE VolunteerID={BASE+20} AND ShiftID={BASE+9};')),decimal.Decimal('3.00'))
+            case('FR-12 manager may approve hours on any event',manager_approves)
             case('FR-15 staff can read volunteer data',lambda: eq(scalar(f'SELECT VolunteerName FROM Volunteer WHERE VolunteerID={BASE+1};','staff'),'Fixture Volunteer 01'))
             for name,statement,who in [
                 ('staff write',f'UPDATE Volunteer SET BackgroundCheck=0 WHERE VolunteerID={BASE+1};','staff'),
                 ('coordinator event write',f"UPDATE Event SET EventName='x' WHERE EventID={BASE+1};",'coord1'),
-                ('direct assignment write',f"UPDATE VolunteerShift SET Status='Cancelled' WHERE VolunteerID={BASE+1} AND ShiftID={BASE+3};",'coord1'),
+                ('direct assignment write',f"UPDATE VolunteerShift SET StatusName='Cancelled' WHERE VolunteerID={BASE+1} AND ShiftID={BASE+3};",'coord1'),
                 ('direct hours insert',f'INSERT INTO VolunteerHours VALUES ({BASE+1},{BASE+3},2);','coord1'),
-                ('manager approval',f'CALL ApproveHours({BASE+1},{BASE+3});','manager'),
-                ('manager assignment',call(3,8),'manager'),
+                ('staff audit read','SELECT * FROM v_AuditTrail;','staff'),
+                ('coordinator journal read','SELECT * FROM AuditRejectedAttempt;','coord1'),
                 ('staff approved-hours read','SELECT * FROM VolunteerHours;','staff'),
-                ('coordinator audit read','SELECT * FROM AuditLog;','coord1'),
+                ('coordinator audit read','SELECT * FROM v_AuditTrail;','coord1'),
                 ('staff delete',f'DELETE FROM Volunteer WHERE VolunteerID={BASE+30};','staff')]:
                 case('FR-15 denied '+name,lambda q=statement,w=who: reject(q,'denied',w))
 
             def audit():
-                entries=rows(f"SELECT Operation,ChangedByStaffID,JSON_EXTRACT(OldValues,'$.BackgroundCheck'),JSON_EXTRACT(NewValues,'$.BackgroundCheck') FROM AuditLog WHERE TableName='Volunteer' AND RecordId='VolunteerID={BASE+6}' AND Operation='UPDATE';")
-                if not any(row[1:]==[str(BASE+2),'0','1'] for row in entries):
+                entries=rows("SELECT StaffId,OldValue,NewValue FROM v_AuditTrail WHERE EntityName='Volunteer' AND AttributeName='BackgroundCheck' AND Operation='UPDATE';")
+                if not any(row==[str(BASE+2),'0','1'] for row in entries):
                     raise AssertionError('Missing mapped actor and old/new background values: '+str(entries))
-                assert_count(f"SELECT COUNT(*) FROM AuditLog WHERE TableName='VolunteerHours' AND RecordId='VolunteerID={BASE+1};ShiftID={BASE+1}';",1)
+                eq(int(scalar(f"SELECT COUNT(*) FROM v_AuditTrail WHERE EntityName='VolunteerHours' AND Operation='INSERT' AND AttributeName='HoursWorked' AND RecordKey LIKE '%{BASE+1}%';")) >= 1, True)
             case('FR-16 mapped actor and audit before/after images',audit)
             def rollback():
-                before=scalar(f"SELECT COUNT(*) FROM AuditLog WHERE TableName='Volunteer' AND RecordId='VolunteerID={BASE+30}';")
+                before=scalar('SELECT COUNT(*) FROM VolunteerHistory;')
                 sql(f"START TRANSACTION; UPDATE Volunteer SET VolunteerName='ROLLBACK_MARK' WHERE VolunteerID={BASE+30}; ROLLBACK;")
                 eq(scalar(f'SELECT VolunteerName FROM Volunteer WHERE VolunteerID={BASE+30};'),'Fixture Volunteer 30')
-                eq(scalar(f"SELECT COUNT(*) FROM AuditLog WHERE TableName='Volunteer' AND RecordId='VolunteerID={BASE+30}';"),before)
-            case('transaction rollback removes data and audit together',rollback)
+                eq(scalar('SELECT COUNT(*) FROM VolunteerHistory;'),before)
+            case('transaction rollback removes data and history together',rollback)
             # Report fixtures: same volunteer works two approved shifts at one event.
             assign(1,3,'NULL',"'2026-11-01 15:00:00'","'2026-11-01 17:00:00'")
             approve(1,3)
             assign(3,8); assign(3,8,"'No-Show'")
-            case('BR-20 No-Show is final',lambda: reject(call(3,8,"'Scheduled'"),'status change','coord1'))
+            case('BR-20 No-Show is final',lambda: reject(call(3,8,"'Scheduled'"),'no role may change','coord1'))
             assign(4,8); assign(4,8,"'Cancelled'")
             assign(5,8); assign(5,8,'NULL',"'2026-11-01 12:00:00'","'2026-11-01 15:00:00'")
             assign(8,6); assign(8,6,'NULL',"'2026-11-01 17:00:00'","'2026-11-01 17:00:10'")
@@ -282,17 +317,18 @@ def main():
             case('RQ-08 only unverified volunteers',lambda: eq([row[0] for row in filtered(8,who='staff')],[str(BASE+6)]))
             case('RQ-09 attendance retains No-Show and Cancelled',lambda: eq(sorted(row[-1] for row in report(9,f'SET @report_event_id=NULL,@report_shift_id={BASE+8};','staff')),['Cancelled','Completed','No-Show']))
             def audit_report():
-                out=report(10,f"SET @report_table='Volunteer',@report_record_id='VolunteerID={BASE+6}',@report_staff_id={BASE+2},@report_audit_start=NULL,@report_audit_end=NULL;",'manager')
-                if not out or any(row[3]!=str(BASE+2) for row in out):
+                key=scalar(f"SELECT RecordKey FROM v_AuditTrail WHERE EntityName='Volunteer' AND AttributeName='BackgroundCheck' AND StaffId={BASE+2} LIMIT 1;")
+                out=report(10,f"SET @report_table='Volunteer',@report_record_id='{key}',@report_staff_id={BASE+2},@report_audit_start=NULL,@report_audit_end=NULL;",'manager')
+                if not out or any(row[6]!=str(BASE+2) for row in out):
                     raise AssertionError('Audit filters/identity mismatch')
-                eq([int(row[0]) for row in out],sorted([int(row[0]) for row in out],reverse=True))
+                eq([row[3] for row in out],sorted([row[3] for row in out],reverse=True))
             case('RQ-10 manager audit filtering and ordering',audit_report)
             case('RQ-10 coordinator cannot execute audit report',lambda: reject((ROOT/'volunteer_DB/05_reports/10_audit_log.sql').read_text(),'denied','coord1'))
             def capacity_race():
                 outcomes=race([('coord1',call(10,7)),('coord1',call(11,7))],f'SELECT ShiftID FROM Shift WHERE ShiftID={BASE+7} FOR UPDATE')
                 if not any('capacity' in cp.stderr.lower() for cp in outcomes if cp.returncode):
                     raise AssertionError('Losing request failed for a reason other than capacity')
-                assert_count(f"SELECT COUNT(*) FROM VolunteerShift WHERE ShiftID={BASE+7} AND Status<>'Cancelled';",1)
+                assert_count(f"SELECT COUNT(*) FROM VolunteerShift WHERE ShiftID={BASE+7} AND StatusName IN (SELECT StatusName FROM AssignmentStatus WHERE HoldSeat = 1);",1)
             case('FR-18 two sessions contend for final capacity slot',capacity_race)
             def overlap_race():
                 outcomes=race([('coord1',call(12,2)),('coord1',call(12,8))],f'SELECT VolunteerID FROM Volunteer WHERE VolunteerID={BASE+12} FOR UPDATE')
@@ -307,7 +343,7 @@ def main():
                 assert_count(f'SELECT COUNT(*) FROM VolunteerHours WHERE VolunteerID={BASE+5} AND ShiftID={BASE+8};',1)
             case('FR-18 simultaneous approval creates one hours record',approval_race)
             def killed_transaction():
-                before=scalar(f"SELECT COUNT(*) FROM AuditLog WHERE TableName='Volunteer' AND RecordId='VolunteerID={BASE+29}';")
+                before=scalar('SELECT COUNT(*) FROM VolunteerHistory;')
                 victim=subprocess.Popen(commands['admin'],stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
                 try:
                     victim.stdin.write(f"START TRANSACTION; UPDATE Volunteer SET VolunteerName='KILL_MARK' WHERE VolunteerID={BASE+29}; SELECT CONCAT('VICTIM=',CONNECTION_ID()); DO SLEEP(20); COMMIT;\n")
@@ -321,11 +357,11 @@ def main():
                     sql(f'KILL CONNECTION {connection};')
                     victim.wait(timeout=10)
                     eq(scalar(f'SELECT VolunteerName FROM Volunteer WHERE VolunteerID={BASE+29};'),'Fixture Volunteer 29')
-                    eq(scalar(f"SELECT COUNT(*) FROM AuditLog WHERE TableName='Volunteer' AND RecordId='VolunteerID={BASE+29}';"),before)
+                    eq(scalar('SELECT COUNT(*) FROM VolunteerHistory;'),before)
                 finally:
                     if victim.poll() is None:
                         victim.terminate();victim.wait(timeout=5)
-            case('killed transaction rolls back data and audit',killed_transaction)
+            case('killed transaction rolls back data and history',killed_transaction)
             def final_invariants():
                 text=(ROOT/'volunteer_DB/06_tests/01_environment_and_invariants.sql').read_text()
                 # Execute the exact diagnostic queries after the environment preamble.
