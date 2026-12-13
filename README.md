@@ -1,6 +1,8 @@
 # Volunteer and Community Service Management System
 
-CS 437 database project by Christian Parra and Prabhas Penumatsa. See Functional Requirements.md and Technical Design Document.md for scope and design.
+CS 437 database project by Christian Parra and Prabhas Penumatsa. The documents are in `docs/`: `Functional Requirements.md` (what it must do), `Technical Design Document.md`
+(how it is built), `Test Plan.md`, and `traceability.csv` (each requirement linked to its
+design, objects, tests and evidence).
 
 A MySQL database for managing nonprofit volunteers, skills, background checks,
 events, shifts, attendance, and approved hours. Business rules (workflow, roles,
@@ -116,6 +118,15 @@ ending with another rebuild). It needs login files outside the repository
 It also checks that the ER diagram matches the live schema, that `SchemaVersion` is at the latest
 version, and that every routine carries a version stamp.
 
+The run covers the acceptance suite (see "Testing and traceability"), the global integrity checks, the
+permission matrix, that no credential file or literal password is tracked by Git, that the warehouse
+builds and its row counts equal the MySQL counts, that the warehouse ER diagram matches
+`warehouse/01_schema.sql`, and that the traceability matrix is complete against this run's own log.
+Before it builds, it drops any leftover `vt_*` test logins (an interrupted acceptance run can leave them,
+and the build's consistency check rejects them). It needs `duckdb` as well, because it rebuilds the
+warehouse, and it writes `logs/verify_<time>.log`, whose first lines record the commit and whether the
+worktree was clean.
+
 Each manifest line has a kind:
 
 | Kind | What the build does with it |
@@ -166,6 +177,7 @@ Identity comes from the connected login, not from a parameter: the database maps
 | forbidden | 45400 | The login may not do this |
 | critical | 45900 | Unexpected failure |
 | retry | 40001 | Deadlock or lock timeout; safe to try again |
+| warning | 01000 | The call succeeded; the message names a condition to know about. A call delivers at most one warning |
 
 ## Audit history
 
@@ -261,6 +273,55 @@ associative (the key joins two or more parents). Relationships use crow's-foot n
 and optional ends. If the schema and the diagram disagree, treat it as a bug: `verify_live.sh` fails.
 After any schema change or migration, regenerate the diagram and commit it with the change.
 
+The warehouse has its own diagram, generated from `warehouse/01_schema.sql`:
+
+```bash
+python3 docs/er/generate_warehouse_er.py            # writes warehouse.drawio, warehouse.svg, warehouse_keys.md
+python3 docs/er/generate_warehouse_er.py --check    # exit 1 if the diagram and the schema file differ
+python3 docs/er/generate_warehouse_er.py --export   # warehouse.png through the draw.io command line
+```
+
+`verify_live.sh` checks it too. The column-level detail (types, nullability, defaults, keys, checks,
+indexes, views, routines and triggers) is generated from the live database into `docs/er/data_dictionary.md`
+and is read-only output of `python3 docs/er/generate_dictionary.py`. Regenerate it after any schema change.
+
+## Testing and traceability
+
+Tests run against a real database, as real logins. Each test has a unique name, and that name is its ID.
+
+| Level | What it checks | Command |
+|---|---|---|
+| Build gate | Hashes, stop on first error, grants agree with `RoleEntitlement` | `./build.sh --rebuild` |
+| Acceptance suite | Each business rule as a positive and a negative case, error classes, permissions, concurrency, history, reports | run by `verify_live.sh`, or alone (below) |
+| Verification checks | Whole-database properties, credentials, warehouse reconciliation, diagrams, traceability | `./scripts/verify_live.sh` |
+| Migration test | Version 1 to latest keeps all data and equals a fresh build | `./scripts/test_migration.sh` |
+| Scale and concurrency | Index effect, paging, capacity race | `scripts/generate_data.py`, `scripts/scale_study.py` |
+
+The acceptance suite alone (after a fresh `./build.sh --rebuild`):
+
+```bash
+python3 volunteer_DB/06_tests/run_tests.py --admin-cnf ~/.volunteer_build.cnf --allow-test-writes
+```
+
+It creates its own fixtures (identifiers 910001 to 910999) and temporary logins named `vt_<who>_<tag>@localhost`,
+and drops the logins when it ends. It refuses to start if its fixtures already exist, so rebuild before each run.
+`volunteer_DB/06_tests/01_environment_and_invariants.sql` holds read-only diagnostics.
+
+**Traceability.** `docs/traceability.csv` links every requirement in the FRD (FR, NFR and RQ IDs) to a design
+decision, the database objects or files that implement it, the tests that verify it, and release evidence where a
+test cannot show it. `scripts/trace_check.py` checks the matrix:
+
+```bash
+python3 scripts/trace_check.py --log logs/verify_<time>.log        # check against a verification log
+```
+
+It confirms that every object named exists in the live schema, every file named is tracked in Git, every test named
+appears as a `PASS` line in the log, and the requirement IDs equal those in the FRD. `verify_live.sh` runs it at the end
+of every run. For a release, add `--tag <tag> --release --out docs/evidence/trace_report_<tag>.md`: it then also checks
+that the log's commit equals the tag's commit, that the worktree was clean, that only `docs/` changed after the tag,
+and that the evidence files exist. A requirement whose evidence is not yet in `docs/evidence/` shows as pending
+during development and fails in release mode.
+
 ## Scale testing
 
 `scripts/generate_data.py` fills the database through the real stored procedures as `mgr_test`, so the
@@ -320,6 +381,21 @@ The warehouse and the reporting database are snapshots. After the data in MySQL 
 run `load`, then `report`, then `pull`. If you rebuild the MySQL database with
 `./build.sh --rebuild`, also run `./warehouse/warehouse.sh build --rebuild`.
 
+## Release checklist
+
+Run on a clean, committed tree, on a disposable database. Each `--rebuild` deletes `volunteer_db`.
+
+1. `./build.sh --rebuild`, then `python3 scripts/generate_data.py --size large`, then `python3 scripts/scale_study.py`.
+2. `./scripts/test_migration.sh`, then `./scripts/verify_live.sh`.
+3. Copy the logs into `docs/evidence/`. The file names must contain `generate_large`, `scale_study`, `migration` and
+   `release`, because the traceability matrix finds its evidence by those names.
+4. Commit, then cut the tag: `git tag -a <tag> -m "<message>"`. Only `docs/` may change after this point.
+5. `./build.sh --tag <tag> --rebuild` (from a clean clone, if possible) writes `logs/release_<tag>_<time>.log`.
+6. `python3 scripts/trace_check.py --log docs/evidence/<release log> --tag <tag> --release --out docs/evidence/trace_report_<tag>.md`
+7. Fill in the results section of `docs/Test Plan.md`, commit under `docs/`, and `git push origin <tag>`.
+
+Rehearse the whole list first on a release-candidate tag (for example `v2.0-rc1`).
+
 ## Repository layout
 
 | Path | Contents |
@@ -328,15 +404,16 @@ run `load`, then `report`, then `pull`. If you rebuild the MySQL database with
 | `manifest.txt` | Ordered list of build steps with SHA-256 hashes |
 | `volunteer_DB/00_setup` .. `04_seed` | Accounts, tables and reference data, routines, triggers, seed data |
 | `volunteer_DB/05_reports` | Reporting queries (run by hand) |
-| `volunteer_DB/06_tests` | Test scripts |
+| `volunteer_DB/06_tests` | Acceptance suite (`run_tests.py`) and the read-only invariants query |
 | `volunteer_DB/07_security` | Definer grants and the generated role grants |
 | `audit/` | Audit infrastructure, history generator, generated history SQL, audit read access |
 | `tests/audit/` | Offline tests for the history generator |
 | `warehouse/` | DuckDB warehouse and reporting scripts |
-| `scripts/` | Generators and helpers called by the build, plus `verify_live.sh`, `migrate.sh`, `test_migration.sh`, `generate_data.py`, `scale_study.py` |
+| `scripts/` | Generators and helpers called by the build, plus `verify_live.sh`, `migrate.sh`, `test_migration.sh`, `generate_data.py`, `scale_study.py`, `trace_check.py` |
 | `migrations/` | Numbered schema migrations (version 2 and later) |
-| `docs/er/` | ER diagram source (`ods.drawio`), its generator, exports and the keys table |
-| `docs/evidence/` | Logs of the tagged release run (verification, migration test, data generation, scale study) |
+| `docs/` | `Functional Requirements.md`, `Technical Design Document.md`, `Test Plan.md`, `traceability.csv` |
+| `docs/er/` | ER diagrams for the MySQL database (`ods.*`) and the warehouse (`warehouse.*`), their generators, the keys tables and the generated `data_dictionary.md` |
+| `docs/evidence/` | Logs of the tagged release run (verification, migration test, data generation, scale study) and the traceability report |
 | `logs/` | Build and warehouse logs (not committed) |
 
 ## Changing a file
@@ -369,3 +446,8 @@ Two files are produced by the build and must not be edited by hand:
 | `ERROR 1356 ... View ... references invalid table(s)` when reading `v_AuditTrail` | The audit account lacks its database-level `SELECT` grant (see `audit/00_infrastructure.sql`); rebuild |
 | `MIGRATION FAILED: ... was edited after it was applied` | Never edit an applied migration; restore it from git and add a new migration |
 | `MIGRATION FAILED: cannot read SchemaVersion` | The database was built before schema versions existed; `./build.sh --rebuild` |
+| Build fails at the last step with `check_consistency returned rows` after an interrupted test run | Leftover `vt_*` test logins hold a role with no `StaffMember` row. `verify_live.sh` removes them; by hand: drop every MySQL user whose name starts with `vt_`, then rebuild |
+| The acceptance suite refuses to start | Its fixtures (identifiers 910001 to 910999) already exist. Run `./build.sh --rebuild` first |
+| `warehouse ... matches the operational database` fails | The warehouse is older than the MySQL database. Run `./warehouse/warehouse.sh build --rebuild` |
+| `traceability matrix is complete and consistent` fails | A requirement names a missing object, file or test, or the FRD and the matrix list different IDs. The failing lines are printed with the check |
+| `ER diagram matches the live schema` or `warehouse ER diagram matches the schema file` fails | Regenerate the diagram with the matching `generate_*_er.py` and commit it |

@@ -1,4 +1,5 @@
 # Technical Design Document
+
 ## 1. Project Identification
 
 | Item | Information |
@@ -6,32 +7,40 @@
 | Project title | Volunteer and Community Service Management System |
 | Prepared by | Christian Parra, Prabhas Penumatsa |
 | Course | CS 437: Database Systems Implementation |
-| Date | October 22, 2026 |
-| Version | 1.5 |
+| Version | 2.0 |
+
+This document explains how the system is built and why. The FRD says what the system must do. The Test Plan says how it is verified. Column-level detail is not typed into this document: it is generated from the live schema into `docs/er/data_dictionary.md`, so it cannot drift from the database.
 
 ## 2. Design Overview
 
-The system provides a centralized relational database for a nonprofit organization to manage staff, volunteers, community events, shifts, volunteer skills, attendance, and approved service hours. Staff use individual database accounts. Volunteers are represented as records and do not log in.
+The system is a relational database for a nonprofit organization. It manages staff, volunteers, events, shifts, skills, assignments, attendance and approved service hours. Staff use individual database logins. Volunteers are records and do not log in.
 
-The design contains nine related tables. Primary keys, foreign keys, unique constraints, and same-row checks enforce structural integrity. Triggers and controlled stored procedures enforce rules involving other records, maintain an audit trail, and approve hours atomically. Reports support volunteer contact, scheduling, attendance, approved-hours summaries, and management review.
+The design rests on a few decisions, each of which is explained in section 6:
 
-Each event occurs on one calendar date and has one assigned Event Coordinator. A shift belongs to one event. A volunteer can participate in multiple non-overlapping shifts and have multiple skills. Approved hours are created only from a completed assignment by the event's assigned coordinator. Approved attendance cannot subsequently be corrected through this system.
+- **The database enforces the rules.** Keys, checks, triggers and two controlled procedures (`SaveAssignment`, `ApproveHours`) enforce every rule, so no client can bypass them.
+- **Workflow, permissions and lists are data.** Assignment statuses and their allowed transitions, role entitlements and the lists of allowed values are rows in tables, not code. Changing them is a data change that is itself audited.
+- **Every change is recorded.** Each business and configuration table has a generated history table, written in the same transaction as the change. Rejected requests are recorded in a separate journal that survives the rollback.
+- **Errors have classes.** Every rejection reaches the caller as one of six error classes with a fixed SQLSTATE.
+- **The whole system rebuilds from the repository.** One command builds the database from a hashed manifest. A release is a Git tag, and its verification results are tied to that tag.
+- **A warehouse reads the operational database.** A DuckDB star schema and reporting tables serve analysis and the Power BI pull queries, without touching operational tables.
+
+Scope and rules are in the FRD. In brief, an event has one date and one coordinator; a shift belongs to one event; a volunteer can hold many non-overlapping shifts and many skills; approved hours come only from a completed assignment and cannot be changed afterwards.
 
 ## 3. Technical Environment
 
 | Component | Design selection | Purpose / verification |
 |---|---|---|
-| DBMS | MySQL Community Server <version from SELECT VERSION()> | CHECK constraints require 8.0.16 or later; record SELECT VERSION() in the test evidence |
-| Storage engine | InnoDB for every table | Foreign-key enforcement, transactional changes, and row locking |
-| Character set | utf8mb4 | Store names and descriptions without limiting text to ASCII |
-| Client | MySQL command-line client and MySQL Workbench | One saved Workbench connection per test account; command line for scripted builds and clean-checkout verification |
-| Modeling | Mermaid for embedded relationship documentation; separate Chen diagram for final ER deliverable | Document relationships here and meet the assignment's conceptual ER notation separately |
-| Source control | Existing GitHub repository | Version SQL, documents, diagrams, and reproducible build instructions |
-| Operating environment | Local installation on macOS | State the real environment; the build scripts are portable to Windows and Linux |
-| Operating environment | Local installation on macOS | State the real environment; the build scripts are portable to Windows and Linux |
+| Operational DBMS | MySQL Community Server 26.7.0 (`SELECT VERSION()` is recorded in the release log). `CHECK` constraints need 8.0.16 or later | Foreign keys, transactions, row locks, triggers, procedures |
+| Storage engine | InnoDB for every table | Foreign-key enforcement, transactional changes, row locking |
+| Character set | utf8mb4 | Names and descriptions are not limited to ASCII |
+| Name handling | `lower_case_table_names=2` (macOS) | `information_schema` shows table names in capitals, so scripts compare names in lower case |
+| Warehouse | DuckDB, loaded from the operational database without writing to it | Star schema and reporting tables; no write path into MySQL |
+| Tooling | Bash, Python 3, `mysql` client, draw.io command line (diagram export only) | Build, verification, generators |
+| Source control | GitHub repository; a release is an annotated tag | Reproducible build and release evidence |
+| Operating environment | Local installation on macOS; scripts avoid macOS-only features | The actual environment is stated, not assumed |
+| Credentials | Owner-only option files outside the repository; the repository holds only `.example` files | A test fails if a credential file or a literal password is tracked (NFR-07) |
 
-MySQL is used because the FRD specifies it, and the required integrity, security, and transaction demonstrations can be implemented in the database. A single server is sufficient for the course workload. No ORM, web framework, or application server is required.
-MySQL CHECK constraints are used for same-row validation; cross-table rules use procedures and triggers. Technical references are listed at the end of this document.
+MySQL is used because the FRD specifies it. A single server is enough for the course workload. No ORM, web framework or application server is required: the graphical client, owned by the other team member, connects with the same logins and calls the same procedures.
 
 ## 4. Architecture and Scope
 
@@ -39,57 +48,44 @@ MySQL CHECK constraints are used for same-row validation; cross-table rules use 
 
 ```mermaid
 flowchart LR
-    M[Manager SQL client] --> A[Individual MySQL accounts and roles]
-    C[Event Coordinator SQL client] --> A
-    S[Staff Member SQL client] --> A
-    A --> Q[Authorized reads and report queries]
-    A --> W[Authorized writes and controlled procedures]
-    W --> V[Constraints and validation triggers]
-    V --> D[(Nine InnoDB tables)]
-    V --> L[Audit triggers]
-    L --> AU[(AuditLog)]
-    D --> Q
-    AU --> MR[Manager audit report]
+    M[Manager client] --> A[Individual MySQL logins and roles]
+    C[Event Coordinator client] --> A
+    S[Staff Member client] --> A
+    A --> R[Reads: tables and views]
+    A --> P[Writes: tables and the two procedures]
+    P --> V[Constraints and validation triggers]
+    V --> D[(Operational tables)]
+    V --> H[History triggers]
+    H --> HT[(History tables)]
+    P -. rejected request .-> J[(AuditRejectedAttempt)]
+    D --> W[Warehouse load]
+    W --> WH[(DuckDB warehouse)]
+    WH --> RP[Reporting tables and Power BI pull queries]
 ```
 
-The client is the application integration boundary. A future application can call the same database interfaces using authenticated accounts; building that application is outside scope. Deployment credentials are separate from operational staff accounts.
+The client is the integration boundary. Deployment credentials (the build login) are separate from operational staff logins. Roles and grants are generated from `RoleEntitlement` (section 6.4).
 
-### 4.2 Information flow
+### 4.2 Information flow for hours
 
 ```mermaid
 flowchart TD
-    MG[Manager] -->|Staff records and event/coordinator setup| P1[Maintain reference data]
-    P1 --> D1[(StaffMember and Event)]
-    EC[Event Coordinator] -->|Volunteer, skill, and shift details| P2[Maintain scheduling data]
-    P2 --> D2[(Volunteer, Skill, VolunteerSkill, Shift)]
-    EC -->|Volunteer and shift identifiers| P3[Validate and assign]
-    D1 --> P3
-    D2 --> P3
-    P3 --> D3[(VolunteerShift)]
-    EC -->|Actual check-in and check-out| P4[Record attendance]
-    P4 --> D3
-    EC -->|Approve completed assignment| P5[Authorize and calculate hours]
-    D1 --> P5
-    D3 --> P5
-    P5 -->|Approval metadata| D3
-    P5 --> D4[(VolunteerHours)]
-    P5 --> D5[(AuditLog)]
-    P3 --> D5
-    P4 --> D5
-    P2 -->|Volunteer changes| D5
-    P1 -->|Event changes| D5
-    D2 --> R[Authorized reports]
-    D3 --> R
-    D4 --> R
+    EC[Event Coordinator] -->|volunteer, shift, times| SA[SaveAssignment]
+    SA -->|validated by triggers| VS[(VolunteerShift)]
+    EC -->|approve completed assignment| AH[ApproveHours]
+    AH -->|approved by, approved at| VS
+    AH --> VH[(VolunteerHours)]
+    VS --> HIST[(History tables)]
+    VH --> HIST
+    VS --> WHL[Warehouse load]
+    VH --> WHL
+    WHL --> WHR[Reporting tables]
 ```
-
-Audit triggers capture each audited insert/update; the flowchart groups those internal operations for readability. Skills and shifts are not audited under BR-29's minimum table list.
 
 ### 4.3 Scope and boundaries
 
-Included: staff records and roles, event coordination, shifts, volunteer contact/background-check status, skills, assignments, attendance, approval, audit logging, SQL reports, schema build, and fictional initial data.
+Included: staff and roles, events, shifts, volunteers and background-check status, skills, assignments, attendance, hours approval, history and journal, role entitlements and reference lists, reports, the warehouse and reporting tables, the build and release process, migrations, scale and concurrency studies, and fictional data.
 
-Excluded: public registration, mobile/web application development, automatic background-check expiration, multi-day/overnight shifts, correction of approved hours, and long-term community outcomes. Operational roles cannot delete records. Database administration and account provisioning are deployment activities.
+Excluded: public registration, the web or mobile client, automatic background-check expiry, overnight shifts, correction of approved hours, and long-term community outcomes. Operational roles cannot delete records. Provisioning logins is a deployment activity.
 
 ## 5. Entity-Relationship Design
 
@@ -97,608 +93,324 @@ Excluded: public registration, mobile/web application development, automatic bac
 
 | Relationship | Cardinality and participation |
 |---|---|
-| StaffMember coordinates Event | A staff member coordinates 0..N events; each event has exactly 1 coordinator. Event participation is total; staff participation is partial. Assigned staff must have Event Coordinator role. |
-| Event contains Shift | An event has 0..N shifts; each shift belongs to exactly 1 event. Shift participation is total. |
-| Volunteer has VolunteerShift | A volunteer has 0..N assignments; each assignment has exactly 1 volunteer. Assignment participation is total. |
-| Shift has VolunteerShift | A shift has 0..N assignments; each assignment has exactly 1 shift. Assignment participation is total. |
-| VolunteerShift produces VolunteerHours | An assignment has 0..1 approved-hours record; each hours record belongs to exactly 1 assignment. Hours participation is total; assignment participation is partial. |
-| StaffMember approves VolunteerShift | A staff member approves 0..N assignments; an assignment has 0..1 approver. Approval requires the assigned Event Coordinator. |
-| Volunteer has VolunteerSkill | A volunteer has 0..N skill memberships; each membership belongs to exactly 1 volunteer. |
-| Skill has VolunteerSkill | A skill has 0..N memberships; each membership references exactly 1 skill. |
-| StaffMember is attributed AuditLog | A staff member is associated with 0..N audit entries; an audit entry has 0..1 mapped staff identity plus a required database-actor string. Deployment actors may have no StaffMember row. |
+| StaffMember coordinates Event | A staff member coordinates 0..N events; each event has exactly one coordinator (total on the event side). The coordinator must have the Event Coordinator role (BR-05). |
+| Role classifies StaffMember | A role has 0..N staff members; each staff member has exactly one role (BR-06). |
+| Event contains Shift | An event has 0..N shifts; each shift belongs to exactly one event. |
+| Volunteer, Shift and VolunteerShift | Many-to-many, resolved by VolunteerShift with composite key (VolunteerID, ShiftID). |
+| AssignmentStatus classifies VolunteerShift | Each assignment has exactly one status (BR-15). |
+| AssignmentTransition constrains AssignmentStatus changes | Each row names a from-status, a to-status and the role allowed to make the change (BR-20). |
+| VolunteerShift produces VolunteerHours | An assignment has 0..1 hours record; each hours record belongs to exactly one assignment. VolunteerHours is a weak entity identified by the assignment key. |
+| StaffMember approves VolunteerShift | A staff member approves 0..N assignments; an assignment has 0..1 approver. |
+| Volunteer, Skill and VolunteerSkill | Many-to-many, resolved by VolunteerSkill with composite key (VolunteerID, SkillCode). |
+| Role grants RoleEntitlement over Asset | A role has 0..N entitlements; each entitlement names one securable asset and the action allowed. |
+| Indicator, IndicatorValue and IndicatorBinding | An indicator is a named list of allowed values; a binding attaches a list to one table column (BR-39). |
+| Every audited table has one History table | One-to-many: each change adds a version row. The data dictionary lists the columns. |
 
-Volunteer–Shift and Volunteer–Skill are conceptual M:N relationships resolved through junction tables. Assignment–Hours is a conceptual 1:1 relationship with optional hours on the assignment side.
+### 5.2 Diagrams (the contract)
 
-### 5.2 Relationship sketch
+The two ER diagrams are generated, not drawn by hand, and checked against the schema on every verification run:
 
-```mermaid
-erDiagram
-    StaffMember ||--o{ Event : coordinates
-    Event ||--o{ Shift : contains
-    Volunteer ||--o{ VolunteerShift : receives
-    Shift ||--o{ VolunteerShift : includes
-    VolunteerShift ||--o| VolunteerHours : produces
-    StaffMember o|--o{ VolunteerShift : approves
-    Volunteer ||--o{ VolunteerSkill : has
-    Skill ||--o{ VolunteerSkill : classifies
-    StaffMember o|--o{ AuditLog : attributed_to
-```
-
-This relationship sketch supports the TDD. The final ER deliverable must additionally show all attributes, keys, relationship diamonds, total/partial participation, and the assignment's requested attribute-type notation.
-
-### 5.3 Logical attribute diagram
-
-This diagram lists every designed column and its SQL type/key role. Nullability and full constraints are specified in section 7. It is a logical schema diagram; the separate conceptual Chen diagram remains a distinct deliverable.
-
-```mermaid
-erDiagram
-    StaffMember {
-        INT StaffID PK
-        VARCHAR_100 StaffName
-        VARCHAR_20 StaffRole
-        VARCHAR_32 DbUsername UK
-    }
-    Event {
-        INT EventID PK
-        VARCHAR_150 EventName
-        DATE EventDate
-        INT CoordinatorID FK
-    }
-    Shift {
-        INT ShiftID PK
-        INT EventID FK
-        VARCHAR_100 ShiftRole
-        INT Capacity
-        DATETIME StartDateTime
-        DATETIME EndDateTime
-    }
-    Volunteer {
-        INT VolunteerID PK
-        VARCHAR_100 VolunteerName
-        VARCHAR_20 VolunteerPhoneNumber
-        VARCHAR_100 VolunteerEmail
-        BOOLEAN BackgroundCheck
-    }
-    VolunteerShift {
-        INT VolunteerID PK, FK
-        INT ShiftID PK, FK
-        VARCHAR_40 Status
-        DATETIME CheckInTime
-        DATETIME CheckOutTime
-        BOOLEAN HoursApproved
-        INT ApprovedBy FK
-        DATETIME ApprovedAt
-    }
-    VolunteerHours {
-        INT VolunteerID PK, FK
-        INT ShiftID PK, FK
-        DECIMAL_5_2 HoursWorked
-    }
-    Skill {
-        INT SkillCode PK
-        VARCHAR_50 SkillName UK
-        VARCHAR_100 SkillDescription
-    }
-    VolunteerSkill {
-        INT VolunteerID PK, FK
-        INT SkillCode PK, FK
-    }
-    AuditLog {
-        BIGINT_UNSIGNED AuditID PK
-        VARCHAR_64 TableName
-        ENUM Operation
-        VARCHAR_100 RecordId
-        VARCHAR_288 ChangedBy
-        INT ChangedByStaffID FK
-        DATETIME_6 ChangedAt
-        JSON OldValues
-        JSON NewValues
-    }
-    StaffMember ||--o{ Event : coordinates
-    Event ||--o{ Shift : contains
-    Volunteer ||--o{ VolunteerShift : receives
-    Shift ||--o{ VolunteerShift : includes
-    VolunteerShift ||--o| VolunteerHours : produces
-    StaffMember o|--o{ VolunteerShift : approves
-    Volunteer ||--o{ VolunteerSkill : has
-    Skill ||--o{ VolunteerSkill : classifies
-    StaffMember o|--o{ AuditLog : attributed_to
-```
-
-### 5.4 Weak entities and attribute types
-
-VolunteerHours is existence- and identification-dependent on VolunteerShift. Its complete primary key is also a foreign key to that assignment. Show it as a weak entity with an identifying relationship in the conceptual diagram. VolunteerShift and VolunteerSkill are associative entities with composite keys.
-
-Identifiers are key attributes. Total approved hours and remaining shift capacity are derived report attributes. HoursWorked is a stored, immutable derived value calculated at approval. A volunteer's collection of skills is a conceptual multivalued attribute represented relationally by VolunteerSkill. Names and phone numbers are treated as atomic text for this application's operations; there is no invented need to split names or store multiple contacts. Composite identifiers are identified explicitly; no composite contact attribute is required by the FDD.
-
-## 6. Relational Schema
-
-PK = primary key; FK = foreign key; UQ = unique key. All foreign keys use RESTRICT behavior for deletion and key updates. No operational role changes identifier values; keys referenced by other tables are protected by RESTRICT.
-
-```text
-StaffMember(StaffID PK, StaffName, StaffRole, DbUsername UQ)
-Event(EventID PK, EventName, EventDate, CoordinatorID FK -> StaffMember.StaffID)
-Shift(ShiftID PK, EventID FK -> Event.EventID, ShiftRole, Capacity,
-      StartDateTime, EndDateTime)
-Volunteer(VolunteerID PK, VolunteerName, VolunteerPhoneNumber,
-          VolunteerEmail, BackgroundCheck)
-VolunteerShift(VolunteerID PK/FK -> Volunteer.VolunteerID,
-               ShiftID PK/FK -> Shift.ShiftID, Status,
-               CheckInTime, CheckOutTime,
-               HoursApproved, ApprovedBy FK -> StaffMember.StaffID, ApprovedAt)
-VolunteerHours(VolunteerID PK, ShiftID PK, HoursWorked,
-               FK (VolunteerID, ShiftID)
-                   -> VolunteerShift(VolunteerID, ShiftID))
-Skill(SkillCode PK, SkillName UQ, SkillDescription)
-VolunteerSkill(VolunteerID PK/FK -> Volunteer.VolunteerID,
-               SkillCode PK/FK -> Skill.SkillCode)
-AuditLog(AuditID PK, TableName, Operation, RecordId,
-         ChangedBy, ChangedByStaffID FK -> StaffMember.StaffID,
-         ChangedAt, OldValues, NewValues)
-```
-
-Do not duplicate volunteer, event, or shift descriptive data in assignment or hours records. Joins retrieve those attributes. Audit snapshots intentionally preserve historical old/new values and are not the authoritative current records.
-
-## 7. Table and Attribute Specifications
-
-Unless marked nullable, columns are NOT NULL. Integer surrogate primary keys use AUTO_INCREMENT. Composite primary keys have no generated component. Text length limits are initial design choices to verify against sample data.
-
-### 7.1 StaffMember
-
-| Column | Type | Null/default | Key / meaning |
-|---|---|---|---|
-| StaffID | INT | Required; generated | PK |
-| StaffName | VARCHAR(100) | Required | Staff display name |
-| StaffRole | VARCHAR(20) | Required | CHECK: Manager, Event Coordinator, or Staff Member |
-| DbUsername | VARCHAR(32) | Required | UQ; individual database username |
-
-Operational usernames are unique across allowed account hosts; anonymous accounts and shared staff accounts are excluded. Use a case-sensitive comparison for identity mapping, matching the account provisioning convention. MySQL roles and StaffRole must agree; provisioning and role changes update both under administrator control. Routine identity comparisons explicitly apply utf8mb4_bin; the column itself uses the database collation.
-
-### 7.2 Event
-
-| Column | Type | Null/default | Key / meaning |
-|---|---|---|---|
-| EventID | INT | Required; generated | PK |
-| EventName | VARCHAR(150) | Required | Event title |
-| EventDate | DATE | Required | Single calendar date |
-| CoordinatorID | INT | Required | FK to StaffMember; role validated |
-
-### 7.3 Shift
-
-| Column | Type | Null/default | Key / meaning |
-|---|---|---|---|
-| ShiftID | INT | Required; generated | PK |
-| EventID | INT | Required | FK to Event |
-| ShiftRole | VARCHAR(100) | Required | Work performed |
-| Capacity | INT | Required | CHECK > 0 |
-| StartDateTime | DATETIME | Required | Event-local start |
-| EndDateTime | DATETIME | Required | CHECK > StartDateTime |
-
-Both timestamp dates must equal EventDate. Overnight shifts are rejected.
-
-### 7.4 Volunteer
-
-| Column | Type | Null/default | Key / meaning |
-|---|---|---|---|
-| VolunteerID | INT | Required; generated | PK |
-| VolunteerName | VARCHAR(100) | Required | Display/contact name |
-| VolunteerPhoneNumber | VARCHAR(20) | Required | Text preserves leading zeros, plus signs, and formatting |
-| VolunteerEmail | VARCHAR(100) | Required | Contact email; uniqueness is not required by the FDD |
-| BackgroundCheck | BOOLEAN | Required; FALSE | MySQL BOOLEAN alias; current verified flag (no separate 0/1 CHECK in the current schema) |
-
-No background-check documents, expiration dates, or sensitive background-check details are stored.
-
-### 7.5 VolunteerShift
-
-| Column | Type | Null/default | Key / meaning |
-|---|---|---|---|
-| VolunteerID | INT | Required | Composite PK; FK to Volunteer |
-| ShiftID | INT | Required | Composite PK; FK to Shift |
-| Status | VARCHAR(40) | Required; Scheduled | Allowed values below |
-| CheckInTime | DATETIME | Nullable; NULL | Actual attendance start |
-| CheckOutTime | DATETIME | Nullable; NULL | Actual attendance end |
-| HoursApproved | BOOLEAN | Nullable; FALSE | Retained approval flag; procedure sets TRUE on approval |
-| ApprovedBy | INT | Nullable; NULL | FK to StaffMember; procedure-managed |
-| ApprovedAt | DATETIME | Nullable; NULL | UTC approval time; procedure-managed |
-
-The current schema retains HoursApproved (BOOLEAN, nullable with default FALSE); ApproveHours sets it TRUE together with ApprovedBy and ApprovedAt. ApprovedAt remains the authoritative approval indicator for reports; the acceptance diagnostics flag any disagreement. ApprovedBy and ApprovedAt must both be NULL or both non-NULL; non-NULL approval requires Completed status.
-
-| Status | CheckInTime | CheckOutTime |
+| Diagram | Files | Generator and check |
 |---|---|---|
-| Scheduled | NULL | NULL |
-| In-Progress | Required | NULL |
-| Completed | Required | Required, later than check-in |
-| No-Show | NULL | NULL |
-| Cancelled | NULL | NULL |
+| Operational database | `docs/er/ods.drawio`, `.svg`, `.png`, `ods_keys.md` | `docs/er/generate_er.py`; `--check` fails when the diagram no longer matches the live schema |
+| Warehouse | `docs/er/warehouse.drawio`, `.svg`, `.png`, `warehouse_keys.md` | `docs/er/generate_warehouse_er.py`; `--check` fails when the diagram no longer matches `warehouse/01_schema.sql` |
 
-A same-row CHECK enforces this matrix. A new assignment must be Scheduled with no times (BR-34). Check-in must fall within the shift (not earlier than its start and before its end), and check-out must fall on the event's date (BR-17).
+The diagram is the contract in the sense that a schema change which is not in the diagram fails verification (NFR-04). The editable `.drawio` file keeps any box positions moved by hand when it is regenerated.
 
-A BEFORE UPDATE trigger derives the status from newly recorded times (BR-35): the first check-in sets In-Progress, and a check-out sets Completed, including when both times are recorded together on a Scheduled assignment. A requested status that contradicts the times is rejected. Other status changes follow this table (BR-20):
+### 5.3 Weak entities and attribute types
 
-| From | Allowed to |
+VolunteerHours is existence- and identification-dependent on VolunteerShift: its complete primary key is also a foreign key to the assignment. VolunteerShift and VolunteerSkill are associative entities with composite keys. Identifiers are key attributes. Remaining capacity and total approved hours are derived by queries and are never stored. `HoursWorked` is a stored, immutable derived value calculated at approval. A volunteer's skills are a conceptual multivalued attribute represented by VolunteerSkill. Names and phone numbers are atomic text.
+
+## 6. Design Decisions
+
+### 6.1 Identity (who acted)
+
+The acting staff member is never a parameter. `SaveAssignment` and `ApproveHours` take no staff argument; they match `USER()` to `StaffMember.DbUsername` (BR-28). A login with no `StaffMember` row is rejected. The full connected actor string is kept in history rows, so changes made by a deployment account (which has no `StaffMember` row) are still attributed. Inside a definer routine `CURRENT_USER()` returns the definer, so `USER()` is used on purpose.
+
+The build ends with a consistency gate (`scripts/check_consistency.sql`). It fails the build if any login holds an operational role without a `StaffMember` row, if the generated grants disagree with `RoleEntitlement`, or if a reference binding points at a missing column.
+
+### 6.2 Workflow as data
+
+Statuses live in `AssignmentStatus`. Each row says whether the status holds a seat, whether it expects a check-in and a check-out, and whether it is set by an attendance event (the `ExpectsCheckIn`, `ExpectsCheckOut` and `SetByEvent` columns). Allowed changes live in `AssignmentTransition`, with the role permitted to make each one. The `VolunteerShift` triggers read these tables for BR-15, BR-16, BR-20 and BR-35. Adding a status or a transition is therefore a data change, recorded in history, with no trigger rewrite.
+
+Current workflow: Scheduled goes to In-Progress, Completed, No-Show or Cancelled; In-Progress goes to Completed; Cancelled goes back to Scheduled (re-running BR-11, BR-12 and BR-13); Completed and No-Show are final. A role with no matching transition row is rejected as forbidden; a change no role may make is rejected as a conflict.
+
+### 6.3 Reference and indicator data
+
+Lists of allowed values are `Indicator` rows with `IndicatorValue` entries. `IndicatorBinding` attaches a list to a table column, for example `Shift.ShiftRole`. The function `fn_indicator_check` is called by the `Shift` triggers; a bound column must hold an active value, and a column with no binding is a critical configuration error (BR-39). Values cannot be deleted and their codes cannot change (BR-40). The views `v_IndicatorValues` and `v_ShiftDecoded` show codes with their meaning.
+
+### 6.4 Roles and entitlements as data
+
+`Role`, `Asset` (the securable objects) and `RoleEntitlement` define who may do what. The build generates the MySQL roles and grants from these rows (the generated `02_roles.generated.sql`), and the build fails if grants and rows disagree (BR-27). `v_RoleEntitlements` shows the result. Operational roles receive no `DELETE`, no DDL and no `GRANT OPTION`, and no direct `INSERT` or `UPDATE` on `VolunteerShift` or `VolunteerHours`. Assignment changes go through `EXECUTE` on `SaveAssignment`, and approval through `EXECUTE` on `ApproveHours`. Both procedures run as the restricted definer `volunteer_proc`, created by `01_definer_roles.sql`, which holds only the privileges those routines need.
+
+### 6.5 Error taxonomy
+
+Every rejection carries one of these classes. Triggers and procedures raise them with `SIGNAL`; the procedures also translate native database errors (BR-43).
+
+| Class | SQLSTATE | Used for |
+|---|---|---|
+| invalid | 45100 | A value or reference that is not acceptable, such as a missing referenced record or a failed check |
+| conflict | 45200 | The request clashes with current state, such as a duplicate record or a status change no role may make |
+| not_found | 45300 | The named record does not exist |
+| forbidden | 45400 | The role may not perform the action |
+| critical | 45900 | A configuration or internal failure, carrying the original error number |
+| retry | 40001 | Deadlock or lock timeout; nothing was saved and the caller may repeat the request (BR-42) |
+| warning | 01000 | A call that succeeded but the caller should know something (BR-44) |
+
+A call delivers at most one warning message, because MySQL keeps only the last signal. `SaveAssignment` therefore ends with a single `SIGNAL` that names the condition that applies (check-out before the shift ends, or the assignment filled the shift).
+
+### 6.6 History and the rejected-request journal
+
+`audit/generate_history.py` generates, for each audited business and configuration table, a `<Table>History` table and the `AFTER INSERT`, `AFTER UPDATE` and `AFTER DELETE` triggers that write it (BR-29). The version row is written in the same transaction as the change, so a rolled-back or killed transaction leaves no history. History rows cannot be changed or deleted by any role, and `BEFORE UPDATE` and `BEFORE DELETE` triggers on each history table reject the attempt (BR-30). The views `v_AuditTrail` and the per-table timeline views present history to readers; read access is granted by `audit/02_read_access.sql`.
+
+A request rejected inside `SaveAssignment` or `ApproveHours` is rolled back, and then recorded in `AuditRejectedAttempt` by `RecordRejectedAttempt` in a separate transaction, so the record of the rejection survives the rollback (BR-41).
+
+The schema owner can still alter these controls. Immutability is a guarantee about operational roles, not about a malicious administrator.
+
+### 6.7 Rebuildable build
+
+`./build.sh --rebuild` drops and recreates `volunteer_db` from the files listed in `manifest.txt`. The manifest records each input's hash; the build refuses an input that does not match. It stops at the first error and does not use force or continue options. The 25 steps run in this order:
+
+| Phase | Inputs |
 |---|---|
-| Scheduled | In-Progress, Completed (both times recorded together), No-Show, Cancelled |
-| In-Progress | Completed |
-| Completed | none (final) |
-| No-Show | none (final) |
-| Cancelled | Scheduled (re-runs the background-check, capacity, and overlap checks) |
+| Account | `00_setup/account.sql` |
+| Tables and data | `01_tables/01_tables.sql`; `02_reference_data.sql`; `03_views.sql`; `04_schema_version.sql` |
+| Audit | audit infrastructure; the generated history SQL |
+| Routines | `SaveAssignment`, `ApproveHours` and `RecordRejectedAttempt`; `fn_indicator_check` |
+| Triggers | `03_triggers/01` to `06` |
+| Seed | `04_seed/01_sample_data.sql` |
+| Security | `01_definer_roles.sql`; the generated `02_roles.generated.sql`; `audit/02_read_access.sql` |
+| Migration | `migrations/002_scale_indexes.sql` (schema version 2) |
+| Gate | `scripts/check_consistency.sql` |
 
-After approval, no column of the assignment can change (BR-24). Test T09 verifies that the status set by the trigger is the value the CHECK constraint evaluates.
+`scripts/update_manifest.sh` refreshes the hashes after a deliberate edit. The build only drops `volunteer_db`; it is meant for a disposable database.
 
-### 7.6 VolunteerHours
+### 6.8 A tag is a release
 
-| Column | Type | Null/default | Key / meaning |
-|---|---|---|---|
-| VolunteerID | INT | Required | Composite PK; component of assignment FK |
-| ShiftID | INT | Required | Composite PK; component of assignment FK |
-| HoursWorked | DECIMAL(5,2) | Required | CHECK > 0; approval-time calculated hours |
+A release is an annotated Git tag. `./build.sh --tag <tag> --rebuild` builds the tag from a clean worktree and runs that tag's own `scripts/verify_live.sh --no-build`. The verification log records the commit and whether the worktree was clean. `scripts/trace_check.py --tag <tag> --release` then confirms that the log's commit equals the tag's commit, that the worktree was clean, and that only `docs/` has changed since the tag. Evidence therefore belongs to the tagged release and cannot belong to older code.
 
-Hours are calculated at approval as ROUND(TIMESTAMPDIFF(SECOND, CheckInTime, CheckOutTime) / 3600.0, 2). ApproveHours rejects a rounded result of zero or less. No manual edits or duplicate approval records are permitted (FRD BR-22, BR-36)
+### 6.9 Versioned schema
 
-### 7.7 Skill
+`SchemaVersion` records the applied version and a checksum for each migration. Version 1 is the initial build; version 2 adds the scale indexes. After version 1, schema changes are made only through numbered migrations run by `scripts/migrate.sh`; an applied migration cannot be edited (BR-45). `scripts/test_migration.sh` builds version 1, loads data, upgrades, and checks that all data is kept and that the structure equals a fresh build.
 
-| Column | Type | Null/default | Key / meaning |
-|---|---|---|---|
-| SkillCode | INT | Required; generated | PK |
-| SkillName | VARCHAR(50) | Required | UQ |
-| SkillDescription | VARCHAR(100) | Required | Explanation of skill |
+### 6.10 Proof at scale
 
-### 7.8 VolunteerSkill
+`scripts/generate_data.py` produces large data from a fixed seed (437); the data is never committed. `scripts/scale_study.py` measures, at 50,000 assignments:
 
-| Column | Type | Null/default | Key / meaning |
-|---|---|---|---|
-| VolunteerID | INT | Required | Composite PK; FK to Volunteer |
-| SkillCode | INT | Required | Composite PK; FK to Skill |
+| Study | Result recorded in the study log |
+|---|---|
+| S1 week-range lookup | About 48 to 52 times faster with the index |
+| S2 covering index for capacity reads | About 7.8 to 12 times faster |
+| S3 keyset paging against deep `OFFSET` | About 250 to 290 times faster |
+| S4 `v_AuditTrail` | About 0.9 seconds per page at roughly 700,000 history rows; this is a documented limit |
+| C1, C2 concurrent capacity | 400 simultaneous attempts on 100 seats leave exactly 100 held |
 
-The pair is unique. Neither a volunteer nor a skill is required to have a membership. Deletes remain disallowed under the FDD; skill removal/deactivation is outside the current specification.
+## 7. Relational Schema and Data Dictionary
 
-### 7.9 AuditLog
+Primary keys, foreign keys, unique keys and checks are enforced by the database. All foreign keys use `RESTRICT`. Surrogate integer keys are `AUTO_INCREMENT`; junction tables use composite keys with no generated component.
 
-| Column | Type | Null/default | Key / meaning |
-|---|---|---|---|
-| AuditID | BIGINT UNSIGNED | Required; generated | PK; standardized from starter column Id |
-| TableName | VARCHAR(64) | Required | Audited source table |
-| Operation | ENUM('INSERT','UPDATE') | Required | DML operation |
-| RecordId | VARCHAR(100) | Required | Source key; composite key serialized consistently |
-| ChangedBy | VARCHAR(288) | Required | Full connected database actor string |
-| ChangedByStaffID | INT | Nullable; NULL | FK to mapped StaffMember; NULL for deployment actor |
-| ChangedAt | DATETIME(6) | Required; UTC assigned by trigger | Change timestamp |
-| OldValues | JSON | Nullable | NULL for insert; before-image for update |
-| NewValues | JSON | Required | After-image |
+The complete column list (types, nullability, defaults, keys, checks), foreign keys, indexes, views, routines and triggers are in the generated file `docs/er/data_dictionary.md`. Regenerate it after any schema change:
 
-Composite RecordId values use stable field names, for example `VolunteerID=12;ShiftID=7`. TableName and RecordId identify different source tables and therefore do not form a single foreign key. Actor strings are retained even when no operational staff identity exists. Audit snapshots contain only the relevant table's fields; no account passwords or connection secrets are included.
+```sh
+python3 docs/er/generate_dictionary.py
+```
+
+Table groups:
+
+| Group | Tables |
+|---|---|
+| Business | StaffMember, Event, Shift, Volunteer, VolunteerShift, VolunteerHours, Skill, VolunteerSkill |
+| Workflow | AssignmentStatus, AssignmentTransition |
+| Reference lists | Indicator, IndicatorValue, IndicatorBinding |
+| Security | Role, Asset, RoleEntitlement |
+| Control | SchemaVersion |
+| Journal | AuditRejectedAttempt |
+| History | One `<Table>History` table for each audited table |
+
+Design points that the dictionary shows but does not explain:
+
+- `Volunteer.VolunteerPhoneNumber` is text, to preserve leading zeros, plus signs and formatting. No background-check documents or dates are stored; only a verified flag.
+- `VolunteerShift` carries attendance (`CheckInTime`, `CheckOutTime`) and approval (`ApprovedBy`, `ApprovedAt`). `ApprovedAt` is the authoritative approval indicator. `ApprovedBy` and `ApprovedAt` are both NULL or both set, and an approval requires a Completed assignment.
+- `VolunteerHours.HoursWorked` is `DECIMAL(5,2)`, greater than zero, and calculated as `ROUND(TIMESTAMPDIFF(SECOND, CheckInTime, CheckOutTime) / 3600.0, 2)`. A rounded result of zero or less is rejected.
+- Shift and attendance times are event-local values supplied by the caller. Approval and history times are UTC.
+- Passwords are never stored in any table.
 
 ## 8. Normalization Analysis
 
-The operational relations satisfy 3NF under the following stated dependencies. Reports compute totals rather than storing running aggregates.
+The operational relations satisfy 3NF under the dependencies below. Reports compute totals; no running aggregate is stored.
 
-| Relation | Functional dependencies and normalization reasoning |
+| Relation | Functional dependencies and reasoning |
 |---|---|
-| StaffMember | StaffID → StaffName, StaffRole, DbUsername; DbUsername is another candidate key. No role description or repeated event list is stored. |
-| Event | EventID → EventName, EventDate, CoordinatorID. Staff name/login remain in StaffMember, removing transitive staff details. |
-| Shift | ShiftID → EventID, ShiftRole, Capacity, StartDateTime, EndDateTime. Event name/date are not copied into Shift. |
-| Volunteer | VolunteerID → VolunteerName, VolunteerPhoneNumber, VolunteerEmail, BackgroundCheck. Skills are separate rows, not repeating columns. |
-| VolunteerShift | (VolunteerID, ShiftID) → Status, CheckInTime, CheckOutTime, ApprovedBy, ApprovedAt. All non-key attributes describe the complete assignment, not either key component independently. Approver name is not duplicated. |
-| VolunteerHours | (VolunteerID, ShiftID) → HoursWorked. There are no non-key determinants within this relation. This is an approval snapshot; cross-table consistency with attendance is maintained by atomic approval and immutability. |
-| Skill | SkillCode → SkillName, SkillDescription; SkillName is an alternate candidate key. Description is not repeated in membership rows. |
-| VolunteerSkill | Only the complete composite key is stored; no non-key attribute can introduce partial/transitive dependency. |
-| AuditLog | AuditID → remaining columns. Actor and JSON snapshots are deliberate historical records; staff names are not maintained here as current staff master data. |
+| StaffMember | StaffID → name, role, login; the login is another candidate key. Role descriptions live in Role. |
+| Event | EventID → name, date, coordinator. Staff details stay in StaffMember. |
+| Shift | ShiftID → event, role, capacity, start, end. Event name and date are not copied. |
+| Volunteer | VolunteerID → name, phone, email, background-check flag. Skills are rows, not repeating columns. |
+| VolunteerShift | (VolunteerID, ShiftID) → status, times, approval. Every non-key attribute depends on the whole key. |
+| VolunteerHours | (VolunteerID, ShiftID) → HoursWorked. An approval snapshot, kept consistent by atomic approval and immutability. |
+| Skill, VolunteerSkill | SkillCode → name, description; the junction stores only its composite key. |
+| AssignmentStatus, AssignmentTransition | Each status has its own flags; a transition is identified by (from, to, role). No status flag is repeated in the assignments. |
+| Indicator, IndicatorValue, IndicatorBinding | A value depends on its list; a binding depends on the table and column it names. |
+| Role, Asset, RoleEntitlement | An entitlement depends on the complete (role, asset, action) combination. |
+| History tables and the journal | Deliberate historical snapshots of earlier row states, not current master data. |
 
-1NF: each operational column stores one value and memberships use separate rows. Audit JSON is an intentional history payload, not a substitute for normalized operational entities. 2NF: assignment-related facts depend on the entire composite key; single-key tables have no partial-key dependency. 3NF: descriptive staff, event, volunteer, and skill facts are stored in their own relations and accessed by keys.
+1NF: each column holds one value and memberships are separate rows. 2NF: assignment facts depend on the whole composite key. 3NF: descriptive facts about staff, events, volunteers, skills, statuses and roles are stored once and reached by key. Stored `HoursWorked` is a deliberate derived value, protected by atomic approval and immutability.
 
-Stored HoursWorked is deliberate derivation, not a claim that derivation alone violates 3NF. Its redundancy across tables requires the approval controls described below.
+## 9. Integrity and Business-Rule Enforcement
 
-## 9. Integrity, Validation, and Business-Rule Enforcement
+Rule numbers are those of the FRD (BR-01 to BR-45).
 
-### 9.1 Enforcement matrix
-
-Object names below describe the implemented objects; trigger names follow the pattern Table_timing_event.
-
-| FDD rule | Design enforcement |
+| Rule | Enforcement |
 |---|---|
-| BR-01, BR-02 | Event and Volunteer primary keys |
-| BR-03 | Shift.EventID NOT NULL FK |
-| BR-04 | Event.CoordinatorID NOT NULL FK |
-| BR-05 | Event BEFORE INSERT/UPDATE trigger checks coordinator role; controlled staff-role maintenance prevents invalidating existing assignments |
-| BR-06 | StaffRole CHECK |
-| BR-07 | Capacity and timestamp CHECK constraints |
-| BR-08 | Shift BEFORE INSERT/UPDATE trigger checks EventDate; event-date edits restricted as below |
-| BR-09, BR-10 | VolunteerShift composite PK and FKs |
-| BR-11 | BEFORE INSERT trigger on VolunteerShift; BEFORE UPDATE trigger when a Cancelled assignment returns to Scheduled |
-| BR-12 | BEFORE INSERT/UPDATE trigger locks the Shift row (SELECT ... FOR UPDATE), then counts non-Cancelled assignments with a plain read; SaveAssignment holds the Volunteer and Shift locks under READ COMMITTED (section 9.2) |
-| BR-13 | BEFORE INSERT/UPDATE trigger checks overlapping non-Cancelled assignments; SaveAssignment locks the Volunteer row so one person's requests are serialized |
-| BR-14 | Attendance fields exist only on VolunteerShift |
-| BR-15, BR-16 | Status domain and status/time CHECK constraints |
-| BR-17 | BEFORE UPDATE trigger compares attendance times with the shift window and event date |
-| BR-18 | CHECK: CheckOutTime IS NULL OR CheckInTime IS NULL OR CheckOutTime > CheckInTime; status matrix independently rejects incomplete Completed rows |
-| BR-19 | No operational DELETE grants; BEFORE DELETE trigger rejects assignment deletion |
-| BR-20 | BEFORE UPDATE trigger checks cancellation transitions; reactivation runs full eligibility/capacity/overlap validation |
-| BR-21| ApproveHours validates identity, ownership, and completion; updates approval and inserts hours in one transaction |
-| BR-22 | ApproveHours calculates hours, rounds to two decimals, and rejects a rounded result of zero or less |
-| BR-23 | HoursWorked CHECK > 0 and procedure rounding validation |
-| BR-24 | BEFORE UPDATE trigger rejects any change to an approved assignment |
-| BR-25 | VolunteerSkill composite PK and FKs |
-| BR-26 | StaffMember.DbUsername UNIQUE NOT NULL |
-| BR-27 | MySQL roles; EXECUTE on SaveAssignment and ApproveHours granted only to the Event Coordinator role; no INSERT/UPDATE/DELETE grants on VolunteerShift or VolunteerHours for operational roles; account/StaffRole alignment |
-| BR-28 | ApproveHours derives actor from connected user; no staff-ID argument |
-| BR-29 | AFTER INSERT/UPDATE triggers on Volunteer, VolunteerShift, VolunteerHours, and Event insert AuditLog records |
-| BR-30 | No operational AuditLog DML grants; BEFORE UPDATE/DELETE triggers reject mutation |
-| BR-31 | Event BEFORE UPDATE trigger rejects EventDate changes once the event has shifts |
-| BR-32 | Shift BEFORE UPDATE trigger rejects changes to event, start, end, and capacity once any assignment exists |
-| BR-33 | StaffMember BEFORE UPDATE trigger rejects a role change away from Event Coordinator while the person coordinates an event |
-| BR-34 | VolunteerShift BEFORE INSERT trigger requires status Scheduled and no times |
-| BR-35 | VolunteerShift BEFORE UPDATE trigger sets NEW. Status from newly recorded times and rejects a contradictory requested status |
-| BR-36 | BEFORE UPDATE and BEFORE DELETE triggers on VolunteerHours; no UPDATE or DELETE grants |
-| BR-37 | SaveAssignment: locks Volunteer, then Shift, then the assignment, under READ COMMITTED; no direct INSERT or UPDATE grants on VolunteerShift |
+| BR-01, BR-02 | Primary keys on Event and Volunteer |
+| BR-03, BR-04 | `NOT NULL` foreign keys: Shift to Event, Event to StaffMember |
+| BR-05 | `BEFORE INSERT` and `BEFORE UPDATE` triggers on Event check the coordinator's role |
+| BR-06 | Foreign key from StaffMember to Role |
+| BR-07 | Same-row `CHECK` constraints on Shift |
+| BR-08 | `BEFORE INSERT` and `BEFORE UPDATE` triggers on Shift compare with the event date |
+| BR-09, BR-10 | VolunteerShift junction table and composite primary key; a duplicate is reported as a conflict |
+| BR-11 | `BEFORE INSERT` and `BEFORE UPDATE` triggers on VolunteerShift |
+| BR-12 | Trigger locks the Shift row, then counts seat-holding assignments; `SaveAssignment` locks Volunteer and Shift first |
+| BR-13 | Trigger checks overlap; `SaveAssignment` locks the Volunteer row, so one person's requests are serialized |
+| BR-14 | Attendance columns exist only on VolunteerShift |
+| BR-15, BR-16 | Foreign key to AssignmentStatus; triggers compare the times with the status flags |
+| BR-17, BR-18 | `BEFORE UPDATE` trigger on the shift window and event date; `CHECK` that check-out is later than check-in |
+| BR-19 | `BEFORE DELETE` trigger on VolunteerShift; no `DELETE` grants |
+| BR-20 | `BEFORE UPDATE` trigger reading AssignmentTransition and the caller's role |
+| BR-21, BR-22 | `ApproveHours` validates scope and completion, calculates and rounds the hours, and writes approval and hours in one transaction |
+| BR-23 | `CHECK (HoursWorked > 0)` |
+| BR-24 | `BEFORE UPDATE` trigger rejects any change once `ApprovedAt` is set |
+| BR-25 | VolunteerSkill composite key and foreign keys |
+| BR-26 | `StaffMember.DbUsername` unique and not null |
+| BR-27 | Entitlement rows generate the roles and grants; the build gate compares them |
+| BR-28 | The two procedures take no staff parameter and use `USER()` |
+| BR-29, BR-30 | Generated history triggers; no `UPDATE` or `DELETE` on history for any role, plus rejecting triggers |
+| BR-31, BR-32, BR-33 | `BEFORE UPDATE` triggers on Event, Shift and StaffMember (section 11) |
+| BR-34, BR-35 | `SaveAssignment` and the `BEFORE INSERT` trigger set the initial state; the `BEFORE UPDATE` trigger sets the status from recorded times using `SetByEvent` |
+| BR-36 | `BEFORE UPDATE` and `BEFORE DELETE` triggers on VolunteerHours; no `UPDATE` or `DELETE` grants |
+| BR-37 | `SaveAssignment` locks Volunteer, Shift, then assignment under `READ COMMITTED` |
+| BR-38 | `BEFORE UPDATE` trigger on VolunteerShift |
+| BR-39, BR-40 | `fn_indicator_check` in the Shift triggers; triggers on IndicatorValue |
+| BR-41 | Handlers in both procedures write AuditRejectedAttempt through `RecordRejectedAttempt` |
+| BR-42, BR-43, BR-44 | Exit handlers translate errors into classes; one final warning signal in `SaveAssignment` |
+| BR-45 | Manifest kind `migration`, `scripts/migrate.sh`, and checksums in SchemaVersion |
 
-### 9.2 Concurrent scheduling
+## 10. Concurrent Scheduling
 
-A count followed by an insert without serialization is insufficient. Assignment writes go through the SaveAssignment procedure, which owns the transaction. Staff roles receive EXECUTE for permitted assignment actions instead of INSERT/UPDATE on VolunteerShift. This implements the FRD's add/update entitlement through a controlled interface; it changes the physical enforcement, not the business permission.
+A count followed by an insert without serialization is not safe. Assignment writes go through `SaveAssignment`, which owns the transaction. It sets `READ COMMITTED`, then locks the Volunteer row, the Shift row and the assignment row, in that order, with `SELECT ... FOR UPDATE`, then writes. The `VolunteerShift` triggers do the eligibility, capacity, overlap, transition and attendance checks.
 
-SaveAssignment sets READ COMMITTED, then locks the Volunteer row, the Shift row, and the assignment row in that order using SELECT ... FOR UPDATE, then writes. The VolunteerShift triggers perform the eligibility, capacity, overlap, transition, and attendance validation. MySQL does not allow a trigger to take a locking read on the table that fired it (error 1442), so the trigger locks the Shift row, which is a different table, and counts assignments with a plain read. Under READ COMMITTED that read sees rows committed by a competing request that held the lock first.
+MySQL does not allow a trigger to take a locking read on the table that fired it (error 1442). The trigger therefore locks the Shift row, which is a different table, and counts assignments with a plain read. Under `READ COMMITTED` that read sees rows committed by a request that held the lock first.
 
-The Volunteer lock serializes competing schedules for the same person. The Shift lock serializes competing requests for the same capacity. The overlap predicate is new.StartDateTime < existing.EndDateTime AND new.EndDateTime > existing.StartDateTime. Cancelled rows are excluded, which also excludes the row being reactivated, since it is Cancelled until the update completes. Back-to-back shifts are allowed.
+The Volunteer lock serializes competing schedules for one person; the Shift lock serializes competing claims on capacity. The overlap test is `new.Start < existing.End AND new.End > existing.Start`, so back-to-back shifts are allowed. Cancelled rows are excluded, which also excludes the row being reactivated.
 
-Transactions are short. Deadlock and lock-timeout errors roll back and return a retryable error; clients retry the whole operation. The procedures assume no transaction is already open (START TRANSACTION would commit it). Two-session tests (T17, T18) are required before describing the concurrency protection as verified.
+Transactions are short. A deadlock or lock timeout rolls back and returns the retry class (SQLSTATE 40001); the caller repeats the whole request. The procedures assume no transaction is already open, because `START TRANSACTION` would commit it. Concurrency is verified by the two-session tests in the acceptance suite and by the capacity race in the scale study (section 6.10).
 
-### 9.3 Parent edits and historical consistency
+## 11. Parent Edits and Historical Consistency
 
-Parent edits are restricted by triggers (BR-31 to BR-33). Once an event has shifts, EventDate cannot change. Once a shift has any assignment, including a Cancelled one, its event, start, end, and capacity cannot change; a shift with no assignments can still be edited, subject to the event-date rule. A staff member cannot leave the Event Coordinator role while coordinating an event.
+Once an event has shifts, its date cannot change (BR-31). Once a shift has any assignment, including a Cancelled one, its event, start, end and capacity cannot change (BR-32). A staff member cannot leave the Event Coordinator role while coordinating an event (BR-33). The volunteer and shift of an assignment never change (BR-38).
 
-An UPDATE takes an exclusive lock on the row it changes, so these edits serialize with SaveAssignment and ApproveHours, which lock the Shift and Event rows. Reassigning an event's coordinator is a Manager action; because ApproveHours locks the Event row, an approval and a reassignment cannot interleave, and past approvals are not rewritten. A background-check revocation blocks new or reactivated assignments; it does not remove historical attendance or approved hours.
+An `UPDATE` takes an exclusive lock on its row, so these edits serialize with `SaveAssignment` and `ApproveHours`, which lock the Shift and Event rows. An approval and a coordinator reassignment cannot interleave, so past approvals are not rewritten. Revoking a background check blocks new or reactivated assignments; it does not remove existing attendance or approved hours (assumption AS-16).
 
-## 10. Database Objects and SQL Design
+## 12. Database Objects
 
-### 10.1 Stored procedures
+### 12.1 Procedures and functions
+
 | Object | Responsibility |
 |---|---|
-| SaveAssignment | Parameters: VolunteerID, ShiftID, status, check-in time, check-out time (NULL leaves a value unchanged). Identifies an Event Coordinator from USER(); owns the transaction; locks Volunteer, Shift, then the assignment; inserts or updates. The VolunteerShift triggers validate. Does not accept approval metadata. Runs as the restricted definer volunteer_proc. |
-| ApproveHours | Parameters: VolunteerID, ShiftID only. Identifies the assigned Event Coordinator from USER(); owns the transaction; approves and creates the hours record atomically. Runs as volunteer_proc. |
+| `SaveAssignment` | Parameters: volunteer, shift, status, check-in and check-out times (NULL leaves a value unchanged). Identifies the caller from `USER()`, owns the transaction, locks Volunteer, Shift and assignment, then inserts or updates. The triggers validate. Accepts no approval data. Ends with at most one warning signal. Runs as `volunteer_proc`. |
+| `ApproveHours` | Parameters: volunteer and shift only. Identifies the caller from `USER()`, owns the transaction, approves and creates the hours record atomically. Runs as `volunteer_proc`. |
+| `RecordRejectedAttempt` | Writes a rejected request to AuditRejectedAttempt in its own transaction. |
+| `fn_indicator_check` | Returns whether a value is an active member of the list bound to a column. |
 
-Parent edits (shift, event, staff role) use ordinary UPDATE statements protected by the triggers in section 9.3, and no separate maintenance routines exist. Reports are plain SELECT queries in reports.sql; access is controlled by grants.
+### 12.2 ApproveHours algorithm
 
-### 10.2 ApproveHours algorithm
+1. Resolve `USER()` to exactly one StaffMember. Keep the full actor string for history.
+2. Begin a transaction. Lock the Volunteer and Shift rows in the scheduling lock order, then the Event and VolunteerShift rows.
+3. Require that the caller's entitlement covers this event (the assigned coordinator for an Event Coordinator, any event for a Manager, read from `RoleEntitlement`), that the status is Completed with valid check-in and check-out, and that approval fields are NULL. Reject a missing assignment or an existing hours row.
+4. Calculate the rounded hours (section 7). Reject a result of zero or less.
+5. Set `ApprovedBy` and `ApprovedAt`, and insert the single `VolunteerHours` row. History triggers record both changes.
+6. Commit only if everything succeeded. An exit handler rolls back, records the rejection in the journal, and re-raises the error in its class. A concurrent duplicate approval produces one success and one rejection, never two hours rows.
 
-1. Resolve the connected username from USER() to exactly one StaffMember and require StaffRole = Event Coordinator. Preserve the full connection actor for audit. Do not substitute CURRENT_USER() inside a definer routine for the caller identity.
-2. Begin a transaction; lock the Volunteer and Shift rows in the scheduling lock order, then lock the Event and VolunteerShift records needed for authorization and approval. Maintenance routines must use compatible ordering; test conflicting event/shift operations for deadlocks.
-3. Require Event.CoordinatorID to equal the caller's StaffID, assignment Status = Completed, valid check-in/out, and NULL approval fields. Reject a missing assignment or an existing VolunteerHours row.
-4. Calculate rounded hours using section 7.6. Reject an unrepresentable/nonpositive result.
-5. Set ApprovedBy and ApprovedAt on VolunteerShift and insert the single VolunteerHours row. The auditing triggers write entries for both changes.
-6. Commit only if all changes succeed. An EXIT handler for SQLEXCEPTION performs ROLLBACK and RESIGNAL. A duplicate/concurrent approval must result in one successful record and one rejection, never duplicate hours.
+Approval fields are not writable through `SaveAssignment` or any grant. Triggers enforce immutability after approval; routine privileges decide who can approve.
 
-Approval fields are not writable by coordinator grants or SaveAssignment. A narrowly privileged SQL SECURITY DEFINER routine performs those writes. Do not use a caller-set session variable as an authorization bypass. Triggers enforce immutability after approval; routine privileges enforce who can set initial approval.
+### 12.3 Triggers
 
-### 10.3 Trigger responsibilities
+Validation triggers enforce the rules in section 9 so that no write path can bypass them. The complete trigger list, with table, timing and event, is generated into the data dictionary. Rejected or rolled-back writes leave no history. Failed logins and privilege errors need server-level security logging and are out of scope.
 
-Validation triggers enforce coordinator role, shift date, attendance and time rules, status transitions, approved-record immutability, delete protection, and parent-edit restrictions. Eligibility, capacity, and overlap are checked in VolunteerShift triggers so that no write path can bypass them; SaveAssignment adds serialization (section 9.2).
+The required "trigger that makes an update" is the `BEFORE UPDATE` trigger on VolunteerShift that sets `NEW.Status` from the times being recorded (BR-35). It changes the incoming row; it does not issue a second `UPDATE` on the table that fired it.
 
-AFTER INSERT and AFTER UPDATE audit triggers cover Event, Volunteer, and VolunteerShift, and an AFTER INSERT trigger covers VolunteerHours, whose updates and deletes are always rejected. That makes seven audit triggers. Each inserts an AuditLog row with the connected actor, the mapped staff ID (NULL for a deployment account), source key, operation, UTC timestamp, and old/new JSON images. AuditLog has no audit trigger of its own. Rejected or rolled-back writes leave no audit entry. Failed login and permission attempts would need server security logging and are out of scope.
+### 12.4 Environment evidence
 
-The required “trigger making an update” demonstration is satisfied by a proposed BEFORE UPDATE attendance trigger that sets NEW.Status to In-Progress when check-in is first recorded and to Completed when checkout is recorded on an unapproved assignment. It must reject an explicitly contradictory requested status, then apply status/time checks. This mutates the incoming row using SET NEW.Status, rather than issuing a second UPDATE against the triggering table. The concrete implementation and instructor interpretation of this demonstration must be verified; audit-trigger INSERTs alone are not presented as an UPDATE demonstration.
-
-### 10.4 Build and initial-data process
-
-The repository provides make_build_all.sh, which generates build_all.sql in this order: restricted definer account, tables, routines, triggers, fictional seed data, and roles/grants. Account provisioning is separate. The initial seed contains attendance but no approved hours; approvals are exercised through the connected coordinator accounts by the acceptance runner. Report SELECT files and test fixtures are excluded from the generated build.
-
-Privileged account provisioning is a separate, documented deployment step and uses local secrets. No password is committed. The build must stop on SQL errors; do not conceal errors with force/continue options. Document required working directory and paths. Keep reset/drop behavior explicit and limited to the project's test database. A fresh build is verified from a clean checkout, rather than assuming the existing developer database proves reproducibility.
-
-### 10.5 Concrete deployment and build contract
-
-The reference database is volunteer_db. Use InnoDB and utf8mb4 with strict SQL mode. SaveAssignment sets READ COMMITTED for its own transaction, so no connection-level setting is required. Shift and attendance times are event-local values supplied explicitly; approval and audit times use UTC_TIMESTAMP(6)
-
-Current delivery layout:
-
-```text
-build_all.sql
-make_build_all.sh
-volunteer_DB/
-  00_setup/account.sql
-  01_tables/tables.sql
-  02_routines/01_save_assigment_procedure.sql
-  02_routines/02_apporve_hours_procedures.sql
-  03_triggers/*.sql
-  04_seed/01_sample_data.sql
-  05_reports/01_*.sql ... 10_*.sql
-  06_tests/run_tests.py
-  06_tests/01_environment_and_invariants.sql
-  07_security/roles.sql
-docs/er/
-```
-
-build_all.sql drops and recreates volunteer_db and is intended for a disposable project test database only. Run the generator from the repository root and use the test README for acceptance execution.
-
-Reference fresh-checkout invocation (requires the completed build files and configured MySQL login path):
-
-```sh
-git clone https://github.com/parraxc/Volunteer-and-Community-Service-Management-System.git
-cd Volunteer-and-Community-Service-Management-System
-sh make_build_all.sh
-mysql --login-path=volunteer-build --show-warnings < build_all.sql
-```
-
-The build account is an administrative deployment identity, not a Manager account. Credential setup uses a local login configuration or secret store, never a plaintext repository file. Operational accounts and the restricted routine definer are provisioned by deployment SQL after their required objects exist. Seed approvals are not part of the build; the acceptance runner creates role-specific accounts and StaffMember mappings before calling the procedures.
-
-Environment evidence query, run in each demonstration connection:
+Run in each demonstration connection and keep the output with the release evidence:
 
 ```sql
-SELECT VERSION() AS ServerVersion,
-       @@version_comment AS Distribution,
-       @@session.sql_mode AS SqlMode,
-       @@session.transaction_isolation AS IsolationLevel,
-       @@session.time_zone AS SessionTimeZone,
-       USER() AS ConnectedActor,
+SELECT VERSION() AS ServerVersion, @@version_comment AS Distribution,
+       @@session.sql_mode AS SqlMode, @@session.transaction_isolation AS IsolationLevel,
+       @@session.time_zone AS SessionTimeZone, USER() AS ConnectedActor,
        CURRENT_USER() AS AuthenticatedAccount;
 SHOW SESSION STATUS LIKE 'Ssl_cipher';
 SHOW GRANTS;
 ```
 
-A blank TLS cipher may be expected for a local Unix socket; it does not prove remote encryption. Record the connection method alongside the output. Maintain a versioned fixture timezone setting independent of the machine timezone. Actual outputs belong in test evidence, not fabricated into this document.
+A blank TLS cipher is expected on a local Unix socket and does not prove remote encryption. Record the connection method beside the output.
 
-### 10.6 Indexing, performance, and growth
+## 13. Indexing and Performance
 
-| Proposed index / existing key | Purpose |
+Primary and unique keys come from the schema. Foreign-key indexes are created automatically. Migration 002 adds the indexes measured in studies S1 and S2 (week-range lookup and capacity/roster reads). Each retained index is justified by a measured result in `logs/scale_study_*.txt`, copied to `docs/evidence/` for the release. Indexes add write and history cost, so an index with no measured benefit is not kept.
+
+Keyset paging is used for large lists because it stays fast on deep pages (study S3). `v_AuditTrail` reads many history tables and is the known slow path (study S4); filtering by table, key and date range is the intended use.
+
+Growth is handled by measuring first (rows, latency, history size, index use), then tuning queries and indexes, before considering replication or partitioning. No scalability claim is made beyond the measured results.
+
+## 14. Reports and Warehouse
+
+### 14.1 Operational reports
+
+RQ-01 to RQ-10 are scripts in `volunteer_DB/05_reports/`; RQ-11 reads `AuditRejectedAttempt`. They are plain `SELECT` statements; access follows the grants, and a report filter is never treated as row-level security. Date ranges on `EventDate` are inclusive; timestamp ranges are half-open `[start, end)`. Each report is verified against a known fixture by the acceptance suite. The report definitions are in the FRD.
+
+### 14.2 Warehouse design
+
+`warehouse/warehouse.sh` builds and loads the DuckDB warehouse. It only reads the operational database; ad-hoc queries (`sql FILE`) see it attached read-only as `ods`.
+
+| Object | Role |
 |---|---|
-| StaffMember(DbUsername) UNIQUE | Login mapping |
-| Event(CoordinatorID, EventDate) | Coordinator/event filtering |
-| Shift(EventID, StartDateTime) | Event shift lookups |
-| VolunteerShift PK(VolunteerID, ShiftID) | Uniqueness and volunteer assignment lookup |
-| VolunteerShift(ShiftID, Status, VolunteerID) | Capacity counting and rosters |
-| VolunteerShift(Status, ApprovedAt, ShiftID) | Candidate index for pending approval; measure selectivity before keeping |
-| VolunteerHours PK(VolunteerID, ShiftID), plus ShiftID index where needed | Volunteer totals and event joins |
-| VolunteerSkill PK(VolunteerID, SkillCode), plus (SkillCode, VolunteerID) | Skill search in either direction |
-| Volunteer(VolunteerName) | Directory sorting/search where optimizer benefits |
-| AuditLog(TableName, RecordId, ChangedAt) | Record history |
-| AuditLog(ChangedByStaffID, ChangedAt) | Staff audit review |
+| `dim_date`, `dim_volunteer`, `dim_event`, `dim_shift` | Dimensions |
+| `fact_assignment` | One row per assignment, key (volunteer_id, shift_id); `fact_assignment_approved` is its approved subset |
+| `load_watermark`, `load_log` | Incremental load position and load history |
+| `rpt_hours_by_quarter_event`, `rpt_hours_by_quarter_role`, `rpt_coordinator_workload`, `rpt_volunteer_summary` | Reporting tables that serve RQ-12 to RQ-16 |
+| `warehouse/queries/powerbi_pull.sql` | The pull queries a Power BI model would use |
 
-Review automatically created foreign-key indexes before adding redundant indexes. Use EXPLAIN and measured execution times for capacity, hours summary, skill search, and audit history queries. Indexes increase write/audit storage cost and are retained based on observed benefit.
+Commands: `build [--rebuild]`, `load`, `report`, `pull` and `sql FILE`. The warehouse must be rebuilt after any rebuild of the operational database. Verification reconciles each dimension and the fact table against the operational counts (FR-25). The warehouse diagram is generated from `warehouse/01_schema.sql` (section 5.2).
 
-| Workload | Design approach |
-|---|---|
-| Large batch writes | Bounded transactions through supported interfaces, parent-before-child loading, no constraint bypass; measure lock duration |
-| Reads | Indexed joins, selective date/event filters, preaggregate hours before joining other one-to-many data |
-| Updates | Lookup by indexed keys; hold locks only for validation/write; retain audit records |
-| Deletes | Demonstrate operational denial; any future retention purge needs a separate design |
-| High transaction volume | Test simultaneous signups and approvals, deadlock handling, and audit write overhead |
-| Large extracts | Stream filtered results or use stable keyset pages; export an immutable dataset/snapshot when consistency is required |
-| Growth | Monitor rows, query latency, database/audit size, and index usage; increase resources and tune queries before considering replication/partitioning |
+## 15. Security, Privacy and Backup
 
-Suggested nonbinding test scales are hundreds of fictional volunteers for correctness and larger generated datasets for query-plan comparison. No response-time or scalability result is claimed without measurements.
+### 15.1 Access
 
-## 11. Query and Report Design
+The permission matrix is the content of `RoleEntitlement`, shown by `v_RoleEntitlements`; the FRD lists it by role. No operational role has `DELETE`, DDL or `GRANT OPTION`. Audit and history tables are read-only for every operational role.
 
-Report IDs follow the FRD’s Reports and Queries table.
+### 15.2 Identity, encryption and privacy
 
-| ID / report | Inputs and SQL design | Result / edge case |
+One database login per staff member, mapped to `DbUsername`. Operational logins are unique across allowed hosts; anonymous and shared logins are excluded. Only fictional contact data is used. Require TLS with certificate verification for remote connections; record whether a demonstration used a local socket. At-rest protection relies on host and disk protection; native tablespace encryption is not asserted. Credentials stay in owner-only files outside the repository, and a verification test fails if any are tracked.
+
+### 15.3 Backup and recovery
+
+The repository preserves schema, routines, triggers, roles and seed data, so recovery of fictional data means rebuilding the tagged release (section 6.7). A consistent logical backup with `mysqldump --routines --triggers` can be restored into a separate empty database. Logins are provisioned by their own process and are not part of a schema dump. Backups of contact data stay out of the repository. Production recovery objectives are out of scope.
+
+## 16. Verification
+
+How the system is verified, with the commands, the six test levels, the entry and exit criteria and the defects found, is in the Test Plan. In short:
+
+- `build.sh` stops on any error and runs the consistency gate.
+- The acceptance suite (`volunteer_DB/06_tests/run_tests.py`) runs each rule as a positive and a negative case, as real logins.
+- `scripts/verify_live.sh` runs the suite and the whole-database checks, the credential scan, the warehouse reconciliation, the diagram checks and the traceability check, and writes a log recording the commit.
+- `scripts/test_migration.sh` proves the upgrade path, and `scripts/scale_study.py` proves behaviour at scale.
+
+## 17. Requirement Traceability
+
+`docs/traceability.csv` links each requirement (FR-01 to FR-25, NFR-01 to NFR-07, RQ-01 to RQ-16) to its design decision, the database objects or files that implement it, the tests that verify it, and release evidence where needed. `scripts/trace_check.py` checks the matrix at the end of every verification run: each object must exist in the live schema, each test must appear as `PASS` in the same run's log, and the requirement IDs must equal those in the FRD. For a release, the same check runs against the release log and the tag, and its report is saved in `docs/evidence/`. The design decisions in section 6 are the ones the matrix cites.
+
+## 18. Revision History
+
+| Version | Date | Change |
 |---|---|---|
-| RQ-01 Volunteer Directory | SELECT Volunteer; ORDER BY VolunteerName, VolunteerID | ID, name, phone, email, background status |
-| RQ-02 Shift Roster | Optional ShiftID/EventID; join Event → Shift → VolunteerShift → Volunteer; Status <> Cancelled | Event/shift/role, volunteer, status; cancelled rows excluded |
-| RQ-03 Shift Capacity | Event → Shift LEFT JOIN non-Cancelled assignments; GROUP BY shift attributes | Capacity, COUNT of matching assignment key, capacity minus count; empty shifts remain |
-| RQ-04 Pending Hours Approval | Join Event, Shift, VolunteerShift, Volunteer; Completed and ApprovedAt IS NULL; filter coordinator | Attendance and calculated hours; approved assignment disappears after success |
-| RQ-05 Volunteer Hours Summary | Aggregate VolunteerHours joined through Shift/Event with date filter inside aggregate; LEFT JOIN aggregate to Volunteer; COALESCE(total,0) | Every volunteer, including zero hours in selected range |
-| RQ-06 Event Volunteer Hours | Event/Shift joined to approved hours; COUNT(DISTINCT VolunteerID), SUM(HoursWorked) | Volunteer counted once across multiple event shifts; hours from every approved shift included |
-| RQ-07 Volunteer Skills Search | SkillCode filter; join Skill → VolunteerSkill → Volunteer | Matching volunteer, skill code, description |
-| RQ-08 Background Check | Volunteer WHERE BackgroundCheck = FALSE | Only uncleared volunteers |
-| RQ-09 Attendance | EventID/ShiftID filters; join Event, Shift, VolunteerShift, Volunteer; no status exclusion | Check-in/out and every status, including No-Show and Cancelled |
-| RQ-10 Audit Log | Optional table/key/staff/date range; manager-only SELECT or report routine; ORDER BY ChangedAt DESC, AuditID DESC | Actor, timestamp, table/key, operation, old/new values |
-
-Pending-hours coordinator filtering is a query parameter for discovery; ApproveHours always derives authorization independently. Global SELECT visibility for coordinators otherwise follows the FDD. Do not imply that report filters provide row-level access control.
-
-Date ranges are inclusive for EventDate. Timestamp reports use a documented half-open interval [start, end) to avoid losing fractional seconds. All user-supplied values are bound parameters in future application integration; SQL demonstrations use clearly defined parameters.
-
-Required SQL demonstrations include joins in the roster, UPDATE through attendance maintenance, aggregates in hours reports, a NOT EXISTS subquery identifying completed assignments with no VolunteerHours row, and procedure exception handling. The subquery report must agree with ApprovedAt-based pending results; a mismatch indicates an integrity defect.
-
-## 12. Security, Privacy, and Backup Assumptions
-
-### 12.1 Entitlements
-
-V = view; A/U = authorized add/update, which may be exposed through controlled procedures; X = execute. No operational role receives DELETE, DDL, GRANT OPTION, or broad administrator privileges.
-
-| Resource | Manager | Event Coordinator | Staff Member |
-|---|---|---|---|
-| StaffMember | V, A, U via controlled role maintenance where needed | None | None |
-| Event | V, A, U | V | V |
-| Shift | V | V, A, U | V |
-| Volunteer, Skill, VolunteerSkill | V | V, A, U | V |
-| VolunteerShift | V | V; changes only through SaveAssignment | V |
-| SaveAssignment | None | X | None |
-| VolunteerHours | V | V; no direct writes | None |
-| ApproveHours | None | X, own events only | None |
-| AuditLog | V | None | None |
-
-Approval metadata is excluded from user-writable columns. Event Coordinators have no INSERT or UPDATE grant on VolunteerShift or VolunteerHours; assignment changes go through EXECUTE on SaveAssignment and approval through EXECUTE on ApproveHours. Both run as the restricted definer volunteer_proc, which holds only the privileges those routines need. Report queries must not expose a source table forbidden by this matrix
-
-The database schema owner remains technically capable of altering controls; audit immutability is an operational-role guarantee, not protection against a malicious database administrator.
-
-### 12.2 Identity, encryption, and privacy
-
-Provision one database login per staff member and map it to DbUsername. Restrict account host patterns and disallow username reuse across hosts for different people. USER() identifies the connected actor; record the full value in AuditLog and compare the username component case-sensitively to the provisioned staff mapping. Database role grants and stored StaffRole are separate controls and must be kept consistent.
-
-Use only fictional volunteer/contact data for the course. Restrict database and backup files to authorized users. Require TLS with certificate verification for remote connections; record whether the class demonstration uses a local socket or verified TLS. At-rest protection relies initially on host/disk and backup encryption; native MySQL tablespace encryption is not asserted as configured. MySQL manages account authentication; application tables never store passwords.
-
-### 12.3 Backup and recovery
-
-Source control preserves schema and seed scripts, not live database state. Before major changes or submission, make a consistent logical backup of InnoDB data using an appropriate mysqldump invocation, including routines and triggers. Record the backup time, server version, and repository commit. Do not store credentials or contact-data backups in a public repository.
-
-Restore to a separate empty test database, then verify row counts, procedure/trigger presence, role setup, and a sample hours report. MySQL user accounts/role grants require their own provisioning process and are not assumed to be included in an application schema dump. For the course, recovery means restoring a verified backup or rebuilding fictional initial data; production recovery objectives are outside scope.
-
-## 13. Test Plan and Acceptance Criteria
-
-### 13.1 Test data and execution
-
-Use a Manager, two Event Coordinators, and a Staff Member with separate logins. Include verified/unverified volunteers; two events assigned to different coordinators; empty, full, overlapping, and back-to-back shifts; multiple skills; all five assignment statuses; completed but unapproved assignments; approved hours; and a volunteer with no hours. Use a reproducible fictional seed dataset and record each test's actual output, account, server version, and source commit.
-
-The following are planned tests. No pass status is implied. Each test must leave known state or rebuild its fixture before rerunning.
-
-| Test | Scenario | Expected result |
-|---|---|---|
-| T01 | Insert/view/update staff, events, volunteers, and shifts using entitled roles | Valid records persist; identifiers and references are correct |
-| T02 | Duplicate PK/login/skill or nonexistent FK; invalid role/capacity/time/date/coordinator | Statement rejected; no invalid record committed |
-| T03 | Duplicate volunteer/shift assignment | Second assignment rejected |
-| T04 | Assign unverified volunteer, then verify and retry | First rejected; second accepted |
-| T05 | Assign 12:00–15:00 then 14:00–17:00; retry with 15:00–17:00 | Overlap rejected; back-to-back accepted |
-| T06 | Fill shift, attempt another assignment, cancel one, retry | Full shift rejected; cancellation releases capacity |
-| T07 | Inconsistent status/times, check-in before shift start or after shift end, check-out on another day, reversed checkout | Invalid attendance rejected; valid sequence accepted |
-| T08 | Scheduled → Cancelled → Scheduled; Completed → Cancelled; reactivate on full/overlapping shift | Valid transitions succeed; invalid transitions/reactivation rejected |
-| T09 | Record only a check-in; then only a check-out; record both on a Scheduled row; request a contradictory status | Status becomes In-Progress, then Completed; both-at-once gives Completed; contradiction rejected; audit entries committed |
-| T10 | Assigned coordinator approves completed 12:00–15:00 assignment | One 3.00-hour row and matching approver/timestamp; both audit changes captured |
-| T11 | Wrong coordinator, incomplete assignment, duplicate approval, or very short rounded-zero duration | Clear exception; no partial approval or hours row |
-| T12 | Attempt direct approval-field writes, direct VolunteerHours insert/update, and postapproval attendance edits | Operational accounts denied or validation rejects; original approval unchanged |
-| T13 | Staff Member reads then attempts write; coordinator edits Event; Manager calls ApproveHours | Reads permitted only as matrix allows; forbidden actions rejected |
-| T14 | Change background status and approve hours; inspect audit; try audit UPDATE/DELETE | Correct old/new actor/time values; mutation rejected; only Manager can view |
-| T15 | Begin transaction, change volunteer, inspect inside session, then ROLLBACK | Data and same-transaction audit inserts absent after rollback |
-| T16 | Session A changes a record inside uncommitted transaction; deployment operator uses KILL CONNECTION from session B; reconnect | InnoDB rolls back uncommitted data and audit changes; unrelated committed data remains |
-| T17 | Two sessions contend for last capacity slot, then for same volunteer's overlapping shifts | At most one conflicting operation commits; no capacity/overlap violation |
-| T18 | Two sessions approve same assignment; race assignment against capacity edit and approval against coordinator reassignment | One approval only; final state satisfies serialized rules; no partial state |
-| T19 | Execute RQ-01–RQ-10 under permitted accounts | Results match section 11, including empty shifts, zero-hour volunteers, distinct event counts, and every attendance status |
-| T20 | Clean checkout/build, then backup/restore into separate test database | Schema/data/routines/triggers restored; deployment roles provisioned; smoke tests pass |
-| T21 | Reject assignment DELETE; reject invalid parent edits and coordinator-role change | Records and dependencies remain valid |
-| T22 | Measure representative queries with EXPLAIN and larger fictional data | Record plans and elapsed times; justify indexes from evidence |
-| T23 | Volunteer with multiple skills and volunteer with two approved shifts at same event | Skill search accurate; event counts person once and sums both shifts |
-| T24 | Create an assignment with a status other than Scheduled, or with attendance times | Rejected (BR-34) |
-
-For T16, issue KILL CONNECTION against the exact test session ID using a deployment account with appropriate authority. Do not use KILL QUERY alone as proof that the whole transaction was rolled back. Verification waits for rollback to finish. The operational roles do not receive session-management privileges.
-
-### 13.2 Required demonstration coverage
-
-| Assignment requirement | Evidence to capture |
-|---|---|
-| Transaction killed and rolled back | T16 before/after queries and test connection ID |
-| Audit captures changes | T14 audit JSON and actor/time |
-| Trigger makes an update | T09 incoming attendance row's status changed by trigger; confirm accepted interpretation |
-| Constraint enforcement | T02, T03, T07 error and unchanged state |
-| Joins, updates, subqueries, aggregates, exception handling | Roster join; attendance update; pending NOT EXISTS; hours aggregates; T11 procedure error |
-| 3NF | Section 8 dependencies and schema comparison |
-| Entitlements | T13 real-account permission attempts, including protected report sources |
-| Performance | T17 contention results and T22 query plans/timings |
-
-## 14. Requirement Traceability
-
-### 14.1 Functional requirements
-
-| Requirement | Design objects / sections | Tests |
-|---|---|---|
-| FR-01 | Event, coordinator validation; §§5–9 | T01, T02 |
-| FR-02 | StaffMember and role maintenance; §§7,12 | T01, T02, T21 |
-| FR-03 | Volunteer and audit; §§7,10 | T01, T04, T14 |
-| FR-04 | Shift, Event FK, date/capacity/time validation | T01, T02, T21 |
-| FR-05 | VolunteerShift, SaveAssignment, attendance trigger | T07–T09 |
-| FR-06 | VolunteerHours assignment FK and reports | T10, T19 |
-| FR-07 | Skill, VolunteerSkill, RQ-07 | T23 |
-| FR-08 | VolunteerShift composite PK | T03 |
-| FR-09 | Background activation check | T04 |
-| FR-10 | Overlap triggers plus SaveAssignment serialization. | T05, T08, T17 |
-| FR-11 | Capacity triggers plus SaveAssignment serialization. | T06, T08, T17 |
-| FR-12 | ApproveHours completion validation | T10, T11 |
-| FR-13 | Atomic hours insert and approval | T10, T11, T18 |
-| FR-14 | Connected coordinator and Event ownership | T11, T18 |
-| FR-15 | Role grants and controlled interfaces | T12, T13 |
-| FR-16 | Four-table audit triggers and protected AuditLog | T14–T16 |
-| FR-17 | VolunteerShift BEFORE UPDATE trigger sets status from times | T09 |
-| FR-18 | SaveAssignment locks; Shift lock in triggers; READ COMMITTED | T17, T18 |
-| FR-19 | Event, Shift, and StaffMember BEFORE UPDATE triggers | T21 |
-
-All BR-01–BR-37 are mapped in section 9.1. Every RQ-01–RQ-10 is specified in section 11 and verified under T19 with additional RQ-07/RQ-06 fixtures in T23. Performance, architecture, and security requirements are addressed in sections 4, 10.6, and 12.
-
-## Implementation delivery cross-reference — October 25, 2026
-
-The ten RQ scripts are in `volunteer_DB/05_reports`, with filter/permission examples in its README. The actual integration runner is `volunteer_DB/06_tests/run_tests.py`, with read-only diagnostics in `01_environment_and_invariants.sql`; these replace earlier illustrative acceptance filenames. The full ER deliverable is in `docs/er` (Chen and physical SVGs with editable sources). Build entry is `sh make_build_all.sh`, then deliberate execution of the generated `build_all.sql` against a disposable course database; the generator excludes reports and tests. See `docs/COMPLETION-NOTES.md` for prerequisite fixes and verification limits. Integration test outcomes and the installed server version remain to be recorded by the team; no runtime pass is implied by this document.
+| 1.5 | 2026-10-22 | Nine tables; single JSON `AuditLog`; fixed status list; `make_build_all.sh`; planned tests T01 to T24 with no results |
+| 2.0 | 2026-12-13 | Per-table generated history and rejected-request journal; workflow, roles and reference lists as data; error taxonomy; manifest-driven `build.sh` with consistency gate; release tags and schema versions with migrations; scale and concurrency studies; DuckDB warehouse; generated ER diagrams and data dictionary; traceability matrix with automatic check; executed test results replace the planned test list |
