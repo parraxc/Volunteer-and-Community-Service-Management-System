@@ -66,6 +66,12 @@ denied()   { eq "$1" "$(sqlstate "$(as_q "${2:-}" "$3")")" "42000"; }
 
 summary() {
   echo
+# NFR-04: warehouse diagram matches its schema file
+if wer_out="$(python3 docs/er/generate_warehouse_er.py --check 2>&1)"; then
+  ok "warehouse ER diagram matches the schema file"
+else
+  bad "warehouse ER diagram matches the schema file" "$wer_out"
+fi
 # NFR-06: traceability matrix against this run's own log
 echo "== traceability =="
 sleep 1

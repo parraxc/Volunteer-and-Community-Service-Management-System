@@ -1,0 +1,49 @@
+<mxfile host="generate_warehouse_er.py">
+  <diagram name="Warehouse (DuckDB)" id="warehouse">
+    <mxGraphModel dx="1200" dy="800" grid="1" gridSize="10" page="1" pageWidth="1400" pageHeight="1000">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="t_dim_date" value="&lt;b&gt;dim_date&lt;/b&gt;&lt;hr size='1'/&gt;&lt;u&gt;date_key&lt;/u&gt; &lt;font color='#666666'&gt;INTEGER PK&lt;/font&gt;&lt;br/&gt;full_date &lt;font color='#666666'&gt;DATE&lt;/font&gt;&lt;br/&gt;year &lt;font color='#666666'&gt;INTEGER&lt;/font&gt;&lt;br/&gt;quarter &lt;font color='#666666'&gt;INTEGER&lt;/font&gt;&lt;br/&gt;year_quarter &lt;font color='#666666'&gt;VARCHAR&lt;/font&gt;&lt;br/&gt;month &lt;font color='#666666'&gt;INTEGER&lt;/font&gt;&lt;br/&gt;month_name &lt;font color='#666666'&gt;VARCHAR&lt;/font&gt;&lt;br/&gt;day_of_week &lt;font color='#666666'&gt;INTEGER&lt;/font&gt;&lt;br/&gt;day_name &lt;font color='#666666'&gt;VARCHAR&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=8;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="360" y="20" width="270" height="202" as="geometry" />
+        </mxCell>
+        <mxCell id="t_dim_volunteer" value="&lt;b&gt;dim_volunteer&lt;/b&gt;&lt;hr size='1'/&gt;&lt;u&gt;volunteer_id&lt;/u&gt; &lt;font color='#666666'&gt;INTEGER PK&lt;/font&gt;&lt;br/&gt;volunteer_name &lt;font color='#666666'&gt;VARCHAR&lt;/font&gt;&lt;br/&gt;background_check &lt;font color='#666666'&gt;BOOLEAN&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=8;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="20" y="250" width="270" height="94" as="geometry" />
+        </mxCell>
+        <mxCell id="t_dim_event" value="&lt;b&gt;dim_event&lt;/b&gt;&lt;hr size='1'/&gt;&lt;u&gt;event_id&lt;/u&gt; &lt;font color='#666666'&gt;INTEGER PK&lt;/font&gt;&lt;br/&gt;event_name &lt;font color='#666666'&gt;VARCHAR&lt;/font&gt;&lt;br/&gt;event_date &lt;font color='#666666'&gt;DATE&lt;/font&gt;&lt;br/&gt;coordinator_id &lt;font color='#666666'&gt;INTEGER&lt;/font&gt;&lt;br/&gt;coordinator_name &lt;font color='#666666'&gt;VARCHAR&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=8;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="720" y="560" width="270" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="t_dim_shift" value="&lt;b&gt;dim_shift&lt;/b&gt;&lt;hr size='1'/&gt;&lt;u&gt;shift_id&lt;/u&gt; &lt;font color='#666666'&gt;INTEGER PK&lt;/font&gt;&lt;br/&gt;event_id &lt;font color='#666666'&gt;INTEGER FK&lt;/font&gt;&lt;br/&gt;shift_role_code &lt;font color='#666666'&gt;VARCHAR&lt;/font&gt;&lt;br/&gt;shift_role &lt;font color='#666666'&gt;VARCHAR&lt;/font&gt;&lt;br/&gt;capacity &lt;font color='#666666'&gt;INTEGER&lt;/font&gt;&lt;br/&gt;start_time &lt;font color='#666666'&gt;TIMESTAMP&lt;/font&gt;&lt;br/&gt;end_time &lt;font color='#666666'&gt;TIMESTAMP&lt;/font&gt;&lt;br/&gt;scheduled_hours &lt;font color='#666666'&gt;DECIMAL(8,2)&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=8;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="720" y="250" width="270" height="184" as="geometry" />
+        </mxCell>
+        <mxCell id="t_fact_assignment" value="&lt;b&gt;fact_assignment&lt;/b&gt;&lt;hr size='1'/&gt;&lt;u&gt;volunteer_id&lt;/u&gt; &lt;font color='#666666'&gt;INTEGER PK FK&lt;/font&gt;&lt;br/&gt;&lt;u&gt;shift_id&lt;/u&gt; &lt;font color='#666666'&gt;INTEGER PK FK&lt;/font&gt;&lt;br/&gt;event_id &lt;font color='#666666'&gt;INTEGER FK&lt;/font&gt;&lt;br/&gt;date_key &lt;font color='#666666'&gt;INTEGER FK&lt;/font&gt;&lt;br/&gt;status &lt;font color='#666666'&gt;VARCHAR&lt;/font&gt;&lt;br/&gt;holds_seat &lt;font color='#666666'&gt;BOOLEAN&lt;/font&gt;&lt;br/&gt;check_in &lt;font color='#666666'&gt;TIMESTAMP NULL&lt;/font&gt;&lt;br/&gt;check_out &lt;font color='#666666'&gt;TIMESTAMP NULL&lt;/font&gt;&lt;br/&gt;attended_hours &lt;font color='#666666'&gt;DECIMAL(8,2) NULL&lt;/font&gt;&lt;br/&gt;approved_hours &lt;font color='#666666'&gt;DECIMAL(8,2) NULL&lt;/font&gt;&lt;br/&gt;approved_at &lt;font color='#666666'&gt;TIMESTAMP NULL&lt;/font&gt;&lt;br/&gt;loaded_at &lt;font color='#666666'&gt;TIMESTAMP&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=8;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
+          <mxGeometry x="360" y="250" width="270" height="256" as="geometry" />
+        </mxCell>
+        <mxCell id="t_load_watermark" value="&lt;b&gt;load_watermark&lt;/b&gt;&lt;hr size='1'/&gt;&lt;u&gt;source_name&lt;/u&gt; &lt;font color='#666666'&gt;VARCHAR PK&lt;/font&gt;&lt;br/&gt;last_value &lt;font color='#666666'&gt;TIMESTAMP&lt;/font&gt;&lt;br/&gt;last_run &lt;font color='#666666'&gt;TIMESTAMP NULL&lt;/font&gt;&lt;br/&gt;rows_loaded &lt;font color='#666666'&gt;BIGINT NULL&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=8;fillColor=#f5f5f5;strokeColor=#666666;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="20" y="640" width="270" height="112" as="geometry" />
+        </mxCell>
+        <mxCell id="t_load_log" value="&lt;b&gt;load_log&lt;/b&gt;&lt;hr size='1'/&gt;run_id &lt;font color='#666666'&gt;BIGINT NULL&lt;/font&gt;&lt;br/&gt;run_finished &lt;font color='#666666'&gt;TIMESTAMP&lt;/font&gt;&lt;br/&gt;source_name &lt;font color='#666666'&gt;VARCHAR&lt;/font&gt;&lt;br/&gt;rows_loaded &lt;font color='#666666'&gt;BIGINT&lt;/font&gt;&lt;br/&gt;watermark_after &lt;font color='#666666'&gt;TIMESTAMP&lt;/font&gt;" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=8;fillColor=#f5f5f5;strokeColor=#666666;dashed=1;" vertex="1" parent="1">
+          <mxGeometry x="360" y="640" width="270" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="e_dim_shift_dim_event_event_id" value="event_id" style="endArrow=ERone;endFill=0;startArrow=ERmany;startFill=0;html=1;fontSize=10;" edge="1" parent="1" source="t_dim_shift" target="t_dim_event">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_fact_assignment_dim_volunteer_volunteer_id" value="volunteer_id" style="endArrow=ERone;endFill=0;startArrow=ERmany;startFill=0;html=1;fontSize=10;" edge="1" parent="1" source="t_fact_assignment" target="t_dim_volunteer">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_fact_assignment_dim_shift_shift_id" value="shift_id" style="endArrow=ERone;endFill=0;startArrow=ERmany;startFill=0;html=1;fontSize=10;" edge="1" parent="1" source="t_fact_assignment" target="t_dim_shift">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_fact_assignment_dim_event_event_id" value="event_id" style="endArrow=ERone;endFill=0;startArrow=ERmany;startFill=0;html=1;fontSize=10;" edge="1" parent="1" source="t_fact_assignment" target="t_dim_event">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_fact_assignment_dim_date_date_key" value="date_key" style="endArrow=ERone;endFill=0;startArrow=ERmany;startFill=0;html=1;fontSize=10;" edge="1" parent="1" source="t_fact_assignment" target="t_dim_date">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="t_reporting" value="&lt;b&gt;reporting.duckdb&lt;/b&gt;&lt;hr size='1'/&gt;built from the warehouse by 05_reporting.sql&lt;br/&gt;rpt_hours_by_quarter_event&lt;br/&gt;rpt_hours_by_quarter_role&lt;br/&gt;rpt_coordinator_workload&lt;br/&gt;rpt_volunteer_summary" vertex="1" parent="1" style="rounded=1;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=8;fillColor=#d5e8d4;strokeColor=#82b366;">
+          <mxGeometry x="1060" y="20" width="300" height="148" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -58,7 +58,8 @@ V = view, A = add, U = update, X = execute. No role can delete records. Permissi
 | v_AuditTrail (audit trail, one row per changed attribute) | V | none | none |
 | AuditRejectedAttempt (journal of rejected requests) | V | none | none |
 | History tables and timeline views | none (read through v_AuditTrail) | none | none |
-| Role, RoleEntitlement, AssignmentStatus, AssignmentTransition | none (changed only by the database administrator, through the build or a migration) | none | none |
+| AssignmentStatus (the statuses and which of them hold a seat) | V | V | V 
+| Role, RoleEntitlement, AssignmentTransition | none (changed only by the database administrator, through the build or a migration) | none | none |
 
 ## Functional requirements
 | ID | Functional requirement | Priority | Related data/entities |
@@ -87,7 +88,7 @@ V = view, A = add, U = update, X = execute. No role can delete records. Permissi
 | FR-22 | The system shall record every request that SaveAssignment or ApproveHours rejects (login, procedure, submitted values, error class, message, time) in a journal that survives the rollback of the rejected work. Managers can read the journal. | Medium | AuditRejectedAttempt |
 | FR-23 | The system shall report every business-rule failure with an error class, a code and a message of the form `class: text`: invalid (45100), conflict (45200), not_found (45300), forbidden (45400), critical (45900), and retry (40001) for deadlocks and lock timeouts. | Medium | Procedures and triggers |
 | FR-24 | The system shall identify who performs an action from the connected database login, mapped to StaffMember.DbUsername, and never from a value the caller supplies. | High | StaffMember |
-| FR-25 | The system shall provide a data warehouse and a reporting database, loaded read-only from the operational database, that support the analytical reports (RQ-11 onward), can be loaded incrementally, and can be rebuilt from the operational database. | Medium | fact_assignment, dim tables, rpt tables |
+| FR-25 | The system shall provide a data warehouse and a reporting database, loaded read-only from the operational database, that support the analytical reports (RQ-12 to RQ-16), can be loaded incrementally, and can be rebuilt from the operational database. | Medium | fact_assignment, dim tables, rpt tables |
 
 ## Non-functional requirements
 | ID | Non-functional requirement | Priority |
@@ -171,7 +172,7 @@ V = view, A = add, U = update, X = execute. No role can delete records. Permissi
 | BR-41 | When SaveAssignment or ApproveHours rejects a request, the work is rolled back and the rejection is then recorded in a separate transaction, so the record survives the rollback. | Handlers in both procedures that write to AuditRejectedAttempt through RecordRejectedAttempt |
 | BR-42 | A deadlock or lock timeout inside SaveAssignment or ApproveHours saves nothing and is reported as retry (40001); the caller may run the request again. | Exit handler in both procedures |
 | BR-43 | Database errors inside the two procedures are reported in the error classes: a duplicate record is a conflict, a missing referenced record is invalid, a CHECK violation is invalid, and anything else is critical with the original error number. | Exit handlers in both procedures |
-| BR-44 | SaveAssignment returns a warning, not an error, when a check-out is recorded before the shift ends and when the assignment fills the shift. | SQLSTATE 01000 signals in SaveAssignment |
+| BR-44 | SaveAssignment returns a warning, not an error, when a check-out is recorded before the shift ends and when the assignment fills the shift. A call delivers at most one warning message, which names the condition that applies | One SQLSTATE 01000 signal, the last statement of SaveAssignment |
 | BR-45 | Schema changes after version 1 are made only through numbered migrations. An applied migration cannot be edited, and a migration must record its own version. | manifest kind `migration`, scripts/migrate.sh, stored checksums in SchemaVersion |
 
 ## Reports and Queries
@@ -189,52 +190,69 @@ Reports RQ-01 to RQ-11 read the operational database. RQ-12 to RQ-16 read the wa
 | RQ-08 | Background Check Report | Show the volunteers who are not currently cleared to work a shift | Volunteer ID, volunteer name, and background check verified (volunteers where the value is No) |
 | RQ-09 | Attendance Report | Show attendance information for a selected event and/or shift | Filtered by Event ID and/or Shift ID. Volunteer name, event name, shift role, check-in time, check-out time, and status (all statuses included) |
 | RQ-10 | Audit Log Report | Let a Manager review who changed what | From v_AuditTrail. Filtered by table (EntityName), record (RecordKey), staff member (HumanActor or StaffId), and/or date range on ChangedAt. Returns EntityName, RecordKey, VersionId, ChangedAt (UTC), RequestId, SystemActor, StaffId, HumanActor, Operation, AttributeName, OldValue and NewValue; one row per changed attribute; sorted newest first. Available to Managers only |
-| RQ-11 | Rejected requests | Let a Manager see which requests the system refused | From AuditRejectedAttempt. Who asked, when, which procedure, the error class and the message. Available to Managers only |
-| RQ-12 | Hours by quarter and event | Show hours and seats per event over time | Warehouse: rpt_hours_by_quarter_event. For each quarter and event: seats filled, assignments with attended hours, attended hours, assignments with approved hours, and approved hours |
-| RQ-13 | Hours by quarter and shift role | Show which kinds of work take the most hours | Warehouse: rpt_hours_by_quarter_role. For each quarter and shift role: seats filled, attended hours and approved hours |
-| RQ-14 | Coordinator workload by quarter | Show how much each coordinator handles | Warehouse: rpt_coordinator_workload. For each quarter and coordinator: number of events, seats filled and approved hours |
-| RQ-15 | Volunteer summary | Show each volunteer's contribution, including those with none | Warehouse: rpt_volunteer_summary. For every volunteer, including those with no assignments: background-check status, seats held, assignments with approved hours, total approved hours and latest approval date |
-| RQ-16 | Power BI report queries | Give the dashboard its data | warehouse/queries/powerbi_pull.sql. Five queries: approved hours by quarter and event; by quarter and shift role with each role's share of its quarter; quarter-over-quarter change in approved hours; coordinator workload by quarter; top ten volunteers by approved hours |
+| RQ-11 | Rejected requests | Let a Manager see which requests the procedures refused and why | From AuditRejectedAttempt: who asked, when, the procedure, the error class and the message. Available to Managers only |
+| RQ-12 | Hours by quarter and event | Compare participation and hours across events and quarters | From rpt_hours_by_quarter_event (warehouse). For each calendar quarter and event: seats filled, assignments with attended hours, attended hours, assignments with approved hours, and approved hours. |
+| RQ-13 | Hours by quarter and shift role | Show which kinds of work take the volunteer time | From rpt_hours_by_quarter_role (warehouse). For each quarter and shift role: seats filled, attended hours and approved hours. |
+| RQ-14 | Coordinator workload by quarter | Show how much each coordinator organizes | From rpt_coordinator_workload (warehouse). For each quarter and event coordinator: number of events, seats filled and approved hours. |
+| RQ-15 | Volunteer summary | Give grant reports one row per volunteer | From rpt_volunteer_summary (warehouse). For each volunteer, including those with no assignments: background-check status, seats held, assignments with approved hours, total approved hours and the date of the latest approval. |
+| RQ-16 | Power BI report queries | Simulate the queries a reporting tool would pull | From warehouse/queries/powerbi_pull.sql. Five queries over the reporting tables: approved hours by quarter and event; approved hours by quarter and shift role with each role's share of its quarter; quarter-over-quarter change in approved hours; coordinator workload by quarter; top ten volunteers by approved hours. |
 
 ## Assumptions and Constraints
-Assumptions:
-- **Assumption:** Each shift belongs to one event, and an event can have multiple shifts.
-- **Assumption:** An event occurs on a single calendar date. Multi-day activities are entered as separate events.
-- **Assumption:** Each event has one assigned Event Coordinator.
-- **Assumption:** Event Coordinators (or a Manager) are responsible for entering check-in and check-out times.
-- **Assumption:** A shift starts and ends on its event's date. Overnight shifts are not supported.
-- **Assumption:** A volunteer can participate in multiple different shifts as long as the shifts do not overlap in time.
-- **Assumption:** Each volunteer has one current background check status recorded as verified or not verified. Background checks do not expire in this system, and staff update the value manually.
-- **Assumption:** A volunteer who withdraws from a shift before it starts is marked Cancelled by staff. A Cancelled assignment does not count toward shift capacity or overlap checks, and it can be reactivated.
-- **Assumption:** Volunteer hours are recorded in VolunteerHours only after the assignment is Completed and the hours have been approved by the Event Coordinator assigned to the event or by a Manager. VolunteerHours is created from the attendance record by a stored procedure; the check-in and check-out times on VolunteerShift remain the source of the calculation.
-- **Assumption:** A volunteer may leave before a shift ends. Hours worked are calculated from the actual check-in and check-out times and rounded to two decimals.
-- **Assumption:** Once hours are approved, the assignment's status and times cannot be changed. Correcting approved hours is outside the scope of this project.
-- **Assumption:** A volunteer can have multiple skills, and the same skill can belong to multiple volunteers.
-- **Assumption:** Actual check-in times fall within the shift, and check-out times fall on the event's date.
-- **Assumption:** An assignment's status is derived from its attendance times. A Scheduled assignment can move directly to Completed when both times are recorded together.
-- **Assumption:** Shift and attendance times are event-local; approval, history and journal timestamps are UTC.
-- **Assumption:** Changing a volunteer's background check to not verified does not remove existing assignments; it only blocks new or reactivated ones.
-- **Assumption:** Each staff member has an individual database login mapped to their staff record. No role can delete records.
-- **Assumption:** A Manager may save assignments and approve hours for any event, and an Event Coordinator may save assignments for any event but approve hours only for their own. The history shows which login acted.
-- **Assumption:** History records every successful change in the same transaction as the change. Requests rejected by SaveAssignment or ApproveHours are recorded separately in a journal. Other rejected statements (a denied direct write, a denied EXECUTE, a failure before the procedure starts) are not recorded.
-- **Assumption:** The first history snapshot of reference data loaded by the build is a baseline, not the original creation event.
-- **Assumption:** The warehouse and reporting databases are snapshots refreshed by explicit commands; they are not real time.
+ 
+| ID | Assumption |
+|---|---|
+| AS-01 | Each shift belongs to one event, and an event can have multiple shifts. |
+| AS-02 | An event occurs on a single calendar date. Multi-day activities are entered as separate events. |
+| AS-03 | Each event has one assigned Event Coordinator. |
+| AS-04 | Event Coordinators (or a Manager) are responsible for entering check-in and check-out times. |
+| AS-05 | A shift starts and ends on its event's date. Overnight shifts are not supported. |
+| AS-06 | A volunteer can participate in multiple different shifts as long as the shifts do not overlap in time. |
+| AS-07 | Each volunteer has one current background check status recorded as verified or not verified. Background checks do not expire in this system, and staff update the value manually. |
+| AS-08 | A volunteer who withdraws from a shift before it starts is marked Cancelled by staff. A Cancelled assignment does not count toward shift capacity or overlap checks, and it can be reactivated. |
+| AS-09 | Volunteer hours are recorded in VolunteerHours only after the assignment is Completed and the hours have been approved by the Event Coordinator assigned to the event or by a Manager. VolunteerHours is created from the attendance record by a stored procedure; the check-in and check-out times on VolunteerShift remain the source of the calculation. |
+| AS-10 | A volunteer may leave before a shift ends. Hours worked are calculated from the actual check-in and check-out times and rounded to two decimals. |
+| AS-11 | Once hours are approved, the assignment's status and times cannot be changed. Correcting approved hours is outside the scope of this project. |
+| AS-12 | A volunteer can have multiple skills, and the same skill can belong to multiple volunteers. |
+| AS-13 | Actual check-in times fall within the shift, and check-out times fall on the event's date. |
+| AS-14 | An assignment's status is derived from its attendance times. A Scheduled assignment can move directly to Completed when both times are recorded together. |
+| AS-15 | Shift and attendance times are event-local; approval, history and journal timestamps are UTC. |
+| AS-16 | Changing a volunteer's background check to not verified does not remove existing assignments; it only blocks new or reactivated ones. |
+| AS-17 | Each staff member has an individual database login mapped to their staff record. No role can delete records. |
+| AS-18 | A Manager may save assignments and approve hours for any event, and an Event Coordinator may save assignments for any event but approve hours only for their own. The history shows which login acted. |
+| AS-19 | History records every successful change in the same transaction as the change. Requests rejected by SaveAssignment or ApproveHours are recorded separately in a journal. Other rejected statements (a denied direct write, a denied EXECUTE, a failure before the procedure starts) are not recorded. |
+| AS-20 | The first history snapshot of reference data loaded by the build is a baseline, not the original creation event. |
+| AS-21 | The warehouse and reporting databases are snapshots refreshed by explicit commands; they are not real time. |
+| AS-22 | Whether an assignment holds a seat is read from `AssignmentStatus.HoldSeat`, not from a status name. Today only Cancelled does not hold a seat, and the capacity rule and the reports read the flag. |
+| AS-23 | A reference value is retired by marking it inactive and is never deleted; its code cannot change (BR-40). |
+| AS-24 | The warehouse is rebuilt after any rebuild of the operational database, and a quarter in its reports is a calendar quarter of the event's date. |
+| AS-25 | The reporting database stands in for a reporting tool: Power BI is simulated by running the queries in `warehouse/queries/powerbi_pull.sql` against it (RQ-16). |
+ 
+| ID | Constraint |
+|---|---|
+| CO-01 | The project uses a relational database: MySQL 8.0.16 or later (which enforces CHECK constraints). It is built and tested on MySQL 26.7.0 on macOS. |
+| CO-02 | Rules that compare data across tables are enforced with triggers and stored procedures, because MySQL CHECK constraints cannot reference other tables. |
+| CO-03 | Volunteers do not access the database. Staff use it through individual logins, directly or through the graphical client, which connects with each user's own login so the database decides what each person may do. |
+| CO-04 | The project uses fictional or sample volunteer data for testing. |
+| CO-05 | The system is not made to track the long-term results or impact of community service events. |
+| CO-06 | A database administrator can still change grants, drop tables or remove the triggers that protect the history. DDL and TRUNCATE do not fire row triggers. This is outside the protection the system offers. |
+| CO-07 | Building needs Python 3.9 or newer (the history generator); the warehouse needs DuckDB. |
+| CO-08 | No credential is stored in the repository. Login files live outside it with owner-only permissions, and test accounts are created from an example file (NFR-07). |
+| CO-09 | The build is driven by `manifest.txt` and `build.sh`. Rebuilding drops the `volunteer_db` database and its data, and refuses to do so without `--rebuild` (NFR-01). |
+| CO-10 | After version 1, schema changes are made only through numbered migrations, and an applied migration is never edited (BR-45, NFR-03). |
+| CO-11 | A release is a git tag. The final evidence (logs, scale results, traceability result) is kept in `docs/evidence/` and is valid for that tag only (NFR-02, NFR-06). |
+| CO-12 | Scale is demonstrated at 50,000 assignments, generated from a fixed seed (437). The generated data is rebuilt on demand and is not committed (NFR-05). |
+| CO-13 | One call to `SaveAssignment` delivers at most one warning message (BR-44), because MySQL keeps only the last signal of a call. |
+| CO-14 | The caller may repeat a request that failed with class retry (40001), because that error saves nothing (BR-42). |
+| CO-15 | Reading `v_AuditTrail` takes about 0.9 seconds per page at roughly 700,000 history rows. This is a documented limit of the view, measured in the scale study (NFR-05). |
+| CO-16 | Roles and grants are generated from `RoleEntitlement`. Changing who may do what is a data change followed by a rebuild or migration, not an application release (FR-15). |
+ 
 
-Constraints:
-- **Constraint:** The project uses a relational database: MySQL 8.0.16 or later (which enforces CHECK constraints). It is built and tested on MySQL 26.7.0 on macOS.
-- **Constraint:** Rules that compare data across tables are enforced with triggers and stored procedures, because MySQL CHECK constraints cannot reference other tables.
-- **Constraint:** Volunteers do not access the database. Staff use it through individual logins, directly or through the graphical client.
-- **Constraint:** The project uses fictional or sample volunteer data for testing.
-- **Constraint:** The system is not made to track the long-term results or impact of community service events.
-- **Constraint:** A database administrator can still change grants, drop tables or remove the triggers that protect the history. DDL and TRUNCATE do not fire row triggers. This is outside the protection the system offers.
-- **Constraint:** Building needs Python 3.9 or newer (the history generator); the warehouse needs DuckDB.
-- **Constraint:** No credential is stored in the repository.
+## Acceptance criteria and traceability
 
-## Acceptance criteria
 
-Each criterion is a statement that the automated suite checks. The test column gives the exact test name; a test's name is its ID, and it appears as a PASS line in the evidence log of the tagged release (`scripts/verify_live.sh`, which also runs `volunteer_DB/06_tests/run_tests.py`).
-
-| Requirement | Acceptance criterion | Test IDs |
+Each criterion is a statement the automated checks verify. A test's name is its ID, and it appears as a PASS line in the evidence log of the tagged release (`scripts/verify_live.sh`, which also runs `volunteer_DB/06_tests/run_tests.py`). This section is generated from `docs/traceability.csv`, which also names the design decision and the objects for each requirement; `scripts/trace_check.py` checks the matrix against the live schema and the log. A name containing `*` stands for several tests, one per table. Where a requirement lists evidence files instead of or besides tests, the files are produced at release and kept in `docs/evidence/`.
+ 
+| Requirement | Acceptance criterion | Test IDs and evidence |
 |---|---|---|
 | FR-01 | An event is stored with its name, date and coordinator. An event whose coordinator is not an Event Coordinator is refused. | FR-01..07 fixture entities and M:N skill memberships; BR-05 invalid event coordinator rejected |
 | FR-02 | A staff member is stored with a role from the Role list and a unique login name. An unknown role or a repeated login is refused. | BR-06 invalid staff role rejected; BR-26 duplicate login rejected |
@@ -250,21 +268,21 @@ Each criterion is a statement that the automated suite checks. The test column g
 | FR-12 | Hours can be approved only for a Completed assignment, by the event's coordinator or a Manager. | FR-12 incomplete assignment cannot approve; FR-12 manager may approve hours on any event; E5 approving a Scheduled assignment -> conflict 45200 |
 | FR-13 | Approval creates the hours record, equal to check-out minus check-in; a duplicate approval and an approval that rounds to zero are refused and leave nothing behind. | FR-13 approve 3.00 hours; BR-22 duplicate approval rejected; BR-22 rounded-zero approval rolled back; failed approval leaves no hours or metadata |
 | FR-14 | Another event's coordinator cannot approve hours. | FR-14 wrong coordinator cannot approve; E6 coordinator of another event -> forbidden 45400 |
-| FR-15 | Each role can do only what its entitlements allow, the grants are generated from the data, and the build fails if they disagree. | FR-15 staff can read volunteer data; each FR-15 denied test (staff write, coordinator event write, direct assignment write, direct hours insert, staff approved-hours read, coordinator audit read, staff audit read, coordinator journal read, staff delete); P1 to P8 in the permissions section of the log; clean rebuild |
-| FR-16 | Every audited table has a history table and five triggers; every record has history; a change adds exactly one version with the old and new values and the acting staff member; a rollback removes the change and its history together; history cannot be changed or deleted, even by the administrator account. | a history table for every audited base table; 5 audit triggers per table; coverage <table>: audited records = rows (one per table); T1 one update adds exactly one history row; T1 audit trail shows the new value; T2 history row inside transaction / after rollback / name unchanged; T4a UPDATE on a history row refused; T4a DELETE on a history row refused; FR-16 mapped actor and audit before/after images; BR-30 history UPDATE blocked by trigger; BR-30 history DELETE blocked by trigger; transaction rollback removes data and history together; killed transaction rolls back data and history |
+| FR-15 | Each role can do only what its entitlements allow, the grants are generated from the data, and the build fails if they disagree. | clean rebuild; FR-15 staff can read volunteer data; FR-15 denied staff write; FR-15 denied coordinator event write; FR-15 denied direct assignment write; FR-15 denied direct hours insert; FR-15 denied staff approved-hours read; FR-15 denied coordinator audit read; FR-15 denied staff audit read; FR-15 denied coordinator journal read; FR-15 denied staff delete |
+| FR-16 | Every audited table has a history table and five triggers; every record has history; a change adds exactly one version with the old and new values and the acting staff member; a rollback removes the change and its history together; history cannot be changed or deleted, even by the administrator account. | a history table for every audited base table; 5 audit triggers per table; coverage *: audited records = rows; T1 one update adds exactly one history row; T1 audit trail shows the new value; T4a UPDATE on a history row refused; T4a DELETE on a history row refused; FR-16 mapped actor and audit before/after images; BR-30 history UPDATE blocked by trigger; BR-30 history DELETE blocked by trigger; transaction rollback removes data and history together; killed transaction rolls back data and history |
 | FR-17 | A check-in sets In-Progress and a check-out sets Completed. A status that contradicts the times, a check-in outside the shift, a reversed check-out and a next-day check-out are refused. | FR-17 check-in derives In-Progress; FR-17 checkout derives Completed; FR-17 both times derive Completed; FR-17 contradictory status rejected; BR-17 early check-in rejected; BR-17 check-in at end rejected; BR-18 reversed checkout rejected; BR-17 next-day checkout rejected |
 | FR-18 | Under simultaneous requests the last seat goes to one volunteer, a volunteer is never given overlapping shifts, and a duplicate approval creates one hours record. | FR-18 two sessions contend for final capacity slot; FR-18 two sessions contend for overlapping assignments; FR-18 simultaneous approval creates one hours record |
 | FR-19 | An event's date, a shift's capacity, and a coordinator's role cannot change once assignments depend on them; an unassigned shift can still be edited. | FR-19 event date immutable with shifts; FR-19 shift capacity immutable with assignments; FR-19 coordinator role protected; FR-19 empty shift edits allowed |
 | FR-20 | Removing one permitted transition from AssignmentTransition makes that change forbidden. The current transitions are enforced, and final statuses stay final. | FR-20 transition table drives permitted status changes; BR-20 cancel scheduled assignment; BR-20 completed assignment cannot cancel; BR-20 reactivation with free capacity succeeds; BR-20 No-Show is final; BR-16 completed requires times |
 | FR-21 | A shift role that is not an active reference value is refused, reference values cannot be deleted, and the decoded views can be read. | BR-39 shift role must be an active reference value; BR-40 reference value cannot be deleted; FR-21 decoded views are readable by every role |
-| FR-22 | Every rejected procedure call is journaled with the acting login, and the journal survives the rollback; the journal cannot be changed or deleted; only Managers can read it. | FR-22 rejected request is journaled and class is not_found 45300; every refused procedure call was journaled (E1-E6); journal names the acting person for a forbidden call; T-late the rejection survived the rollback; T4b journal UPDATE refused; T4b journal DELETE refused; P2 manager reads the rejection journal; P6 coordinator cannot read the journal; P8 staff cannot read the journal; FR-15 denied coordinator journal read |
-| FR-23 | Each rule failure arrives in its error class: invalid 45100, conflict 45200, not_found 45300, forbidden 45400, critical 45900 (including an unexpected error with its original number), retry 40001 for a lock timeout; an early check-out is a warning, not an error. | E1 unknown volunteer -> not_found 45300; E2 unknown shift -> not_found 45300; E3 unknown status -> invalid 45100; E4 backward transition -> conflict 45200; E6 coordinator of another event -> forbidden 45400; T-late failure after rows changed -> critical 45900; E7 unexpected error -> caller gets critical 45900; BR-42 lock timeout is reported as retry 40001; BR-44 early check-out returns a warning not an error |
+| FR-22 | Every rejected procedure call is journaled with the acting login, and the journal survives the rollback; the journal cannot be changed or deleted; only Managers can read it. | FR-22 rejected request is journaled and class is not_found 45300; every refused procedure call was journaled (E1-E6); journal names the acting person for a forbidden call; T-late the rejection survived the rollback; T4b journal UPDATE refused; T4b journal DELETE refused; P2 manager reads the rejection journal; P6 coordinator cannot read the journal; P8 staff cannot read the journal |
+| FR-23 | Each rule failure arrives in its error class: invalid 45100, conflict 45200, not_found 45300, forbidden 45400, critical 45900 (including an unexpected error with its original number), retry 40001 for a lock timeout; an early check-out is a warning, not an error. | E1 unknown volunteer -> not_found 45300; E2 unknown shift -> not_found 45300; E3 unknown status -> invalid 45100; E4 backward transition -> conflict 45200; E6 coordinator of another event -> forbidden 45400; T-late failure after rows changed -> critical 45900; E7 unexpected error -> caller gets critical 45900; BR-42 lock timeout is reported as retry 40001; BR-44 early check-out returns a warning not an error; BR-44 a shift that becomes full returns a warning. Some rules raise a warning (01000) instead of an error. |
 | FR-24 | The approver recorded is the connected login's staff member, and history and journal name the same person. | BR-28 approver comes from actual account; FR-16 mapped actor and audit before/after images; journal names the acting person for a forbidden call |
-| FR-25 | The warehouse and reporting database are built from the operational database and match it. | warehouse load check (to be added to the suite) |
-| NFR-01 | A clean checkout builds in one command, and every input is hash-verified. | clean rebuild; test_migration.sh "fresh build" checks |
-| NFR-02 | A tag builds in a clean worktree and its verification log records the commit. | release log logs/release_<tag>_*.log, and the commit recorded in the first lines of every verify_live log |
-| NFR-03 | The register is at the latest version, every routine is stamped, and a migration from version 1 to 2 keeps all data and ends with the same structure as a fresh build. | SchemaVersion is at the latest version in the manifest; every SchemaVersion row has a checksum; every routine carries a schema_version stamp (unstamped listed); migration 2 index ix_vs_checkin_out exists; scripts/test_migration.sh (18 checks) |
-| NFR-04 | The ER diagram matches the live schema. | ER diagram matches the live schema |
-| NFR-05 | At 50,000 assignments the one-week range query is under 10 ms, the keyset page is faster than deep OFFSET, and 400 attempts on 100 seats leave exactly 100 held. | scripts/scale_study.py output (S1 to S4, C1 and C2), saved in docs/evidence |
-| NFR-06 | Every requirement maps to a design decision, an object, a test and its executed result for the tagged release. | scripts/trace_check.py (to be written) |
-| NFR-07 | No login file or password is tracked in the repository. | credential scan (to be added to the suite) |
+| FR-25 | The warehouse and reporting database are built from the operational database and match it. | warehouse builds from the operational database; warehouse dim_volunteer matches the operational database; warehouse dim_event matches the operational database; warehouse dim_shift matches the operational database; warehouse fact_assignment matches the operational database; warehouse fact_assignment_approved matches the operational database; reporting database builds from the warehouse |
+| NFR-01 | A clean checkout builds in one command, and every input is hash-verified. | clean rebuild; evidence: `docs/evidence/*migration*` |
+| NFR-02 | A tag builds in a clean worktree and its verification log records the commit. | evidence: `docs/evidence/*release*` |
+| NFR-03 | The register is at the latest version, every routine is stamped, and a migration from version 1 to 2 keeps all data and ends with the same structure as a fresh build. | SchemaVersion is at the latest version in the manifest; every SchemaVersion row has a checksum; every routine carries a schema_version stamp (unstamped listed); migration 2 index ix_vs_checkin_out exists; evidence: `docs/evidence/*migration*` |
+| NFR-04 | | NFR-04 | ER diagram matches the live schema; warehouse ER diagram matches the schema file| The ER diagrams match the live schema and the warehouse schema file.|
+| NFR-05 | At 50,000 assignments the one-week range query is under 10 ms, the keyset page is faster than deep OFFSET, and 400 attempts on 100 seats leave exactly 100 held. | evidence: `docs/evidence/*scale_study*`; evidence: `docs/evidence/*generate_large*` |
+| NFR-06 | Every requirement maps to a design decision, an object, a test and its executed result for the tagged release. | traceability matrix is complete and consistent |
+| NFR-07 | No login file or password is tracked in the repository. | no credential files tracked; no literal passwords tracked |

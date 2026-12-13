@@ -1,0 +1,158 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1390" height="810" font-family="Helvetica,Arial,sans-serif" font-size="12">
+<rect width="100%" height="100%" fill="white"/>
+<line x1="855.0" y1="434" x2="855.0" y2="560" stroke="#333" stroke-width="1.4"/>
+<line x1="855.0" y1="448" x2="863.0" y2="434" stroke="#333" stroke-width="1.4"/>
+<line x1="855.0" y1="448" x2="855.0" y2="434" stroke="#333" stroke-width="1.4"/>
+<line x1="855.0" y1="448" x2="847.0" y2="434" stroke="#333" stroke-width="1.4"/>
+<line x1="862.0" y1="548" x2="848.0" y2="548" stroke="#333" stroke-width="1.8"/>
+<text x="855.0" y="502.08" text-anchor="middle" font-size="10" fill="white" stroke="white" stroke-width="4">event_id</text>
+<text x="855.0" y="502.08" text-anchor="middle" font-size="10" fill="#444">event_id</text>
+<line x1="360" y1="378.0" x2="290" y2="297.0" stroke="#333" stroke-width="1.4"/>
+<line x1="346" y1="378.0" x2="360" y2="386.0" stroke="#333" stroke-width="1.4"/>
+<line x1="346" y1="378.0" x2="360" y2="378.0" stroke="#333" stroke-width="1.4"/>
+<line x1="346" y1="378.0" x2="360" y2="370.0" stroke="#333" stroke-width="1.4"/>
+<line x1="302" y1="304.0" x2="302" y2="290.0" stroke="#333" stroke-width="1.8"/>
+<text x="319.4" y="326.02" text-anchor="middle" font-size="10" fill="white" stroke="white" stroke-width="4">volunteer_id</text>
+<text x="319.4" y="326.02" text-anchor="middle" font-size="10" fill="#444">volunteer_id</text>
+<line x1="630" y1="378.0" x2="720" y2="342.0" stroke="#333" stroke-width="1.4"/>
+<line x1="644" y1="378.0" x2="630" y2="370.0" stroke="#333" stroke-width="1.4"/>
+<line x1="644" y1="378.0" x2="630" y2="378.0" stroke="#333" stroke-width="1.4"/>
+<line x1="644" y1="378.0" x2="630" y2="386.0" stroke="#333" stroke-width="1.4"/>
+<line x1="708" y1="335.0" x2="708" y2="349.0" stroke="#333" stroke-width="1.8"/>
+<text x="682.2" y="352.12" text-anchor="middle" font-size="10" fill="white" stroke="white" stroke-width="4">shift_id</text>
+<text x="682.2" y="352.12" text-anchor="middle" font-size="10" fill="#444">shift_id</text>
+<line x1="630" y1="378.0" x2="855.0" y2="560" stroke="#333" stroke-width="1.4"/>
+<line x1="644" y1="378.0" x2="630" y2="370.0" stroke="#333" stroke-width="1.4"/>
+<line x1="644" y1="378.0" x2="630" y2="378.0" stroke="#333" stroke-width="1.4"/>
+<line x1="644" y1="378.0" x2="630" y2="386.0" stroke="#333" stroke-width="1.4"/>
+<line x1="862.0" y1="548" x2="848.0" y2="548" stroke="#333" stroke-width="1.8"/>
+<text x="760.5" y="478.56" text-anchor="middle" font-size="10" fill="white" stroke="white" stroke-width="4">event_id</text>
+<text x="760.5" y="478.56" text-anchor="middle" font-size="10" fill="#444">event_id</text>
+<line x1="495.0" y1="250" x2="495.0" y2="222" stroke="#333" stroke-width="1.4"/>
+<line x1="495.0" y1="236" x2="487.0" y2="250" stroke="#333" stroke-width="1.4"/>
+<line x1="495.0" y1="236" x2="495.0" y2="250" stroke="#333" stroke-width="1.4"/>
+<line x1="495.0" y1="236" x2="503.0" y2="250" stroke="#333" stroke-width="1.4"/>
+<line x1="488.0" y1="234" x2="502.0" y2="234" stroke="#333" stroke-width="1.8"/>
+<text x="495.0" y="228.76" text-anchor="middle" font-size="10" fill="white" stroke="white" stroke-width="4">date_key</text>
+<text x="495.0" y="228.76" text-anchor="middle" font-size="10" fill="#444">date_key</text>
+<rect x="360" y="20" width="270" height="202" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.5"/>
+<text x="368" y="40" font-weight="bold" font-size="13">dim_date</text>
+<line x1="360" y1="48" x2="630" y2="48" stroke="#6c8ebf"/>
+<text x="368" y="63" text-decoration="underline">date_key</text>
+<text x="510" y="63" fill="#666">INTEGER PK</text>
+<text x="368" y="81">full_date</text>
+<text x="510" y="81" fill="#666">DATE</text>
+<text x="368" y="99">year</text>
+<text x="510" y="99" fill="#666">INTEGER</text>
+<text x="368" y="117">quarter</text>
+<text x="510" y="117" fill="#666">INTEGER</text>
+<text x="368" y="135">year_quarter</text>
+<text x="510" y="135" fill="#666">VARCHAR</text>
+<text x="368" y="153">month</text>
+<text x="510" y="153" fill="#666">INTEGER</text>
+<text x="368" y="171">month_name</text>
+<text x="510" y="171" fill="#666">VARCHAR</text>
+<text x="368" y="189">day_of_week</text>
+<text x="510" y="189" fill="#666">INTEGER</text>
+<text x="368" y="207">day_name</text>
+<text x="510" y="207" fill="#666">VARCHAR</text>
+<rect x="20" y="250" width="270" height="94" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.5"/>
+<text x="28" y="270" font-weight="bold" font-size="13">dim_volunteer</text>
+<line x1="20" y1="278" x2="290" y2="278" stroke="#6c8ebf"/>
+<text x="28" y="293" text-decoration="underline">volunteer_id</text>
+<text x="170" y="293" fill="#666">INTEGER PK</text>
+<text x="28" y="311">volunteer_name</text>
+<text x="170" y="311" fill="#666">VARCHAR</text>
+<text x="28" y="329">background_check</text>
+<text x="170" y="329" fill="#666">BOOLEAN</text>
+<rect x="720" y="560" width="270" height="130" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.5"/>
+<text x="728" y="580" font-weight="bold" font-size="13">dim_event</text>
+<line x1="720" y1="588" x2="990" y2="588" stroke="#6c8ebf"/>
+<text x="728" y="603" text-decoration="underline">event_id</text>
+<text x="870" y="603" fill="#666">INTEGER PK</text>
+<text x="728" y="621">event_name</text>
+<text x="870" y="621" fill="#666">VARCHAR</text>
+<text x="728" y="639">event_date</text>
+<text x="870" y="639" fill="#666">DATE</text>
+<text x="728" y="657">coordinator_id</text>
+<text x="870" y="657" fill="#666">INTEGER</text>
+<text x="728" y="675">coordinator_name</text>
+<text x="870" y="675" fill="#666">VARCHAR</text>
+<rect x="720" y="250" width="270" height="184" fill="#dae8fc" stroke="#6c8ebf" stroke-width="1.5"/>
+<text x="728" y="270" font-weight="bold" font-size="13">dim_shift</text>
+<line x1="720" y1="278" x2="990" y2="278" stroke="#6c8ebf"/>
+<text x="728" y="293" text-decoration="underline">shift_id</text>
+<text x="870" y="293" fill="#666">INTEGER PK</text>
+<text x="728" y="311">event_id</text>
+<text x="870" y="311" fill="#666">INTEGER FK</text>
+<text x="728" y="329">shift_role_code</text>
+<text x="870" y="329" fill="#666">VARCHAR</text>
+<text x="728" y="347">shift_role</text>
+<text x="870" y="347" fill="#666">VARCHAR</text>
+<text x="728" y="365">capacity</text>
+<text x="870" y="365" fill="#666">INTEGER</text>
+<text x="728" y="383">start_time</text>
+<text x="870" y="383" fill="#666">TIMESTAMP</text>
+<text x="728" y="401">end_time</text>
+<text x="870" y="401" fill="#666">TIMESTAMP</text>
+<text x="728" y="419">scheduled_hours</text>
+<text x="870" y="419" fill="#666">DECIMAL(8,2)</text>
+<rect x="360" y="250" width="270" height="256" fill="#fff2cc" stroke="#d6b656" stroke-width="1.5"/>
+<text x="368" y="270" font-weight="bold" font-size="13">fact_assignment</text>
+<line x1="360" y1="278" x2="630" y2="278" stroke="#d6b656"/>
+<text x="368" y="293" text-decoration="underline">volunteer_id</text>
+<text x="510" y="293" fill="#666">INTEGER PK FK</text>
+<text x="368" y="311" text-decoration="underline">shift_id</text>
+<text x="510" y="311" fill="#666">INTEGER PK FK</text>
+<text x="368" y="329">event_id</text>
+<text x="510" y="329" fill="#666">INTEGER FK</text>
+<text x="368" y="347">date_key</text>
+<text x="510" y="347" fill="#666">INTEGER FK</text>
+<text x="368" y="365">status</text>
+<text x="510" y="365" fill="#666">VARCHAR</text>
+<text x="368" y="383">holds_seat</text>
+<text x="510" y="383" fill="#666">BOOLEAN</text>
+<text x="368" y="401">check_in</text>
+<text x="510" y="401" fill="#666">TIMESTAMP NULL</text>
+<text x="368" y="419">check_out</text>
+<text x="510" y="419" fill="#666">TIMESTAMP NULL</text>
+<text x="368" y="437">attended_hours</text>
+<text x="510" y="437" fill="#666">DECIMAL(8,2) NULL</text>
+<text x="368" y="455">approved_hours</text>
+<text x="510" y="455" fill="#666">DECIMAL(8,2) NULL</text>
+<text x="368" y="473">approved_at</text>
+<text x="510" y="473" fill="#666">TIMESTAMP NULL</text>
+<text x="368" y="491">loaded_at</text>
+<text x="510" y="491" fill="#666">TIMESTAMP</text>
+<rect x="20" y="640" width="270" height="112" fill="#f5f5f5" stroke="#666" stroke-width="1.5" stroke-dasharray="5,3"/>
+<text x="28" y="660" font-weight="bold" font-size="13">load_watermark</text>
+<line x1="20" y1="668" x2="290" y2="668" stroke="#666"/>
+<text x="28" y="683" text-decoration="underline">source_name</text>
+<text x="170" y="683" fill="#666">VARCHAR PK</text>
+<text x="28" y="701">last_value</text>
+<text x="170" y="701" fill="#666">TIMESTAMP</text>
+<text x="28" y="719">last_run</text>
+<text x="170" y="719" fill="#666">TIMESTAMP NULL</text>
+<text x="28" y="737">rows_loaded</text>
+<text x="170" y="737" fill="#666">BIGINT NULL</text>
+<rect x="360" y="640" width="270" height="130" fill="#f5f5f5" stroke="#666" stroke-width="1.5" stroke-dasharray="5,3"/>
+<text x="368" y="660" font-weight="bold" font-size="13">load_log</text>
+<line x1="360" y1="668" x2="630" y2="668" stroke="#666"/>
+<text x="368" y="683">run_id</text>
+<text x="510" y="683" fill="#666">BIGINT NULL</text>
+<text x="368" y="701">run_finished</text>
+<text x="510" y="701" fill="#666">TIMESTAMP</text>
+<text x="368" y="719">source_name</text>
+<text x="510" y="719" fill="#666">VARCHAR</text>
+<text x="368" y="737">rows_loaded</text>
+<text x="510" y="737" fill="#666">BIGINT</text>
+<text x="368" y="755">watermark_after</text>
+<text x="510" y="755" fill="#666">TIMESTAMP</text>
+<rect x="1060" y="20" width="300" height="148" rx="8" fill="#d5e8d4" stroke="#82b366" stroke-width="1.5"/>
+<text x="1068" y="40" font-weight="bold" font-size="13">reporting.duckdb</text>
+<text x="1068" y="64" fill="#555">built from the warehouse by 05_reporting.sql</text>
+<text x="1068" y="84">rpt_hours_by_quarter_event</text>
+<text x="1068" y="102">rpt_hours_by_quarter_role</text>
+<text x="1068" y="120">rpt_coordinator_workload</text>
+<text x="1068" y="138">rpt_volunteer_summary</text>
+</svg>
