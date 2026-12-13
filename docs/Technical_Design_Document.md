@@ -108,7 +108,12 @@ Excluded: public registration, the web or mobile client, automatic background-ch
 
 ### 5.2 Diagrams (the contract)
 
-The two ER diagrams are generated, not drawn by hand, and checked against the schema on every verification run:
+**Operational database (ODS)**
+
+![ODS ER diagram](er/ods.png)
+
+
+The two ER diagrams are generated, not drawn by hand (edited for better visualization), and checked against the schema on every verification run:
 
 | Diagram | Files | Generator and check |
 |---|---|---|
