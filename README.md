@@ -1,6 +1,6 @@
 # Volunteer and Community Service Management System
 
-CS 437 database project by Christian Parra and Prabhas Penumatsa. The documents are in [Functional Requirements](docs/Functional_Requirements.md), `Technical Design Document.md`
+CS 437 database project by Christian Parra and Prabhas Penumatsa. The documents are in [Functional Requirements](docs/Functional_Requirements.md)((what it must do), [Technical Design](docs/Technical_Design_Document.md)
 (how it is built), `Test Plan.md`, and `traceability.csv` (each requirement linked to its
 design, objects, tests and evidence).
 
