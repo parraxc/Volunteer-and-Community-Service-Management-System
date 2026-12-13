@@ -53,19 +53,28 @@ fi
 PASS=0
 FAIL=0
 ok()  { printf 'PASS  %s\n' "$1"; PASS=$((PASS + 1)); }
-bad() { printf 'FAIL  %s   (%s)\n' "$1" "$2"; FAIL=$((FAIL + 1)); }
-eq()  { if [ "$2" = "$3" ]; then ok "$1"; else bad "$1" "expected [$3], got [$2]"; fi; }
-has() { case "$2" in *"$3"*) ok "$1" ;; *) bad "$1" "expected to contain [$3], got [$2]" ;; esac; }
+bad() { printf 'FAIL  %s   (%s)\n' "$1" "${2:-}"; FAIL=$((FAIL + 1)); }
+eq()  { if [ "${2:-}" = "$3" ]; then ok "$1"; else bad "$1" "expected [$3], got [${2:-}]"; fi; }
+has() { case "${2:-}" in *"$3"*) ok "$1" ;; *) bad "$1" "expected to contain [$3], got [${2:-}]" ;; esac; }
 
 root_q()   { mysql --defaults-extra-file="$BUILD_CNF" -N -B volunteer_db -e "$1" 2>&1; }
-as_q()     { mysql --defaults-extra-file="$1" -N -B volunteer_db -e "$2" 2>&1; }
+as_q()     { mysql --defaults-extra-file="$1" -N -B volunteer_db -e "${2:-}" 2>&1; }
 sqlstate() { printf '%s\n' "$1" | sed -n 's/^ERROR [0-9]* (\([0-9A-Za-z]*\)).*/\1/p' | head -1; }
 mgr_st()   { sqlstate "$(as_q "$CNF_MGR" "$1")"; }
-works()    { local o; o="$(as_q "$2" "$3")"; case "$o" in *ERROR*) bad "$1" "$o" ;; *) ok "$1" ;; esac; }
-denied()   { eq "$1" "$(sqlstate "$(as_q "$2" "$3")")" "42000"; }
+works()    { local o; o="$(as_q "${2:-}" "$3")"; case "$o" in *ERROR*) bad "$1" "$o" ;; *) ok "$1" ;; esac; }
+denied()   { eq "$1" "$(sqlstate "$(as_q "${2:-}" "$3")")" "42000"; }
 
 summary() {
   echo
+# NFR-06: traceability matrix against this run's own log
+echo "== traceability =="
+sleep 1
+if tr_out="$(python3 scripts/trace_check.py --log "$VERIFY_LOG" --cnf "$BUILD_CNF" --in-progress --self "traceability matrix is complete and consistent" 2>&1)"; then
+  ok "traceability matrix is complete and consistent"
+else
+  bad "traceability matrix is complete and consistent" "$(printf '%s\n' "$tr_out" | grep -E 'FAIL|PROBLEM|^ +- ' | head -6 | tr '\n' ' ')"
+fi
+
   echo "RESULT: $PASS passed, $FAIL failed"
   echo "log:    ${VERIFY_LOG:-}"
   [ "$FAIL" -eq 0 ]
@@ -87,6 +96,10 @@ echo "mode:     build=$BUILD schema-tests=$SCHEMA"
 if [ "$BUILD" -eq 1 ]; then
   echo
   echo "== build"
+  # stale acceptance accounts from an interrupted run would fail the build's consistency check
+  if [ -n "${BUILD_CNF:-}" ] && [ -f "$BUILD_CNF" ]; then
+    mysql --defaults-extra-file="$BUILD_CNF" -N -e "SELECT CONCAT('DROP USER IF EXISTS ''',user,'''@''',host,''';') FROM mysql.user WHERE user LIKE 'vt\\_%'" 2>/dev/null | mysql --defaults-extra-file="$BUILD_CNF" 2>/dev/null || true
+  fi
   if ./build.sh --rebuild > /tmp/verify_build.out 2>&1; then
     tail -3 /tmp/verify_build.out
     ok "clean rebuild"
@@ -110,7 +123,7 @@ echo
 echo "== structure: history exists for every table"
 tables="$(root_q "SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA='volunteer_db' AND TABLE_TYPE='BASE TABLE' AND TABLE_NAME NOT LIKE '%History' AND TABLE_NAME NOT IN ('AuditRejectedAttempt','SchemaVersion') ORDER BY TABLE_NAME")"
 n="$(printf '%s\n' "$tables" | grep -c .)"
-eq "a history table for every audited base table ($n)" \
+eq "a history table for every audited base table" \
    "$(root_q "SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA='volunteer_db' AND TABLE_TYPE='BASE TABLE' AND TABLE_NAME LIKE '%History'")" "$n"
 eq "5 audit triggers per table" \
    "$(root_q "SELECT COUNT(*) FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA='volunteer_db' AND TRIGGER_NAME LIKE 'ah\\_%'")" "$((n * 5))"
@@ -234,6 +247,65 @@ while IFS= read -r rt_line; do
   esac
 done <<< "$rt_out"
 [ "$rt_status" -eq 0 ] || bad "acceptance suite exit status" "run_tests.py exited $rt_status"
+
+# FR-25: warehouse load reconciles with the operational database
+echo "== warehouse =="
+if ! command -v duckdb >/dev/null 2>&1; then
+  bad "duckdb is installed"
+else
+  if BUILD_CNF="$BUILD_CNF" ./warehouse/warehouse.sh build --rebuild >/dev/null 2>&1; then
+    ok "warehouse builds from the operational database"
+  else
+    bad "warehouse builds from the operational database"
+  fi
+  wh_sql="$(mktemp)"
+  cat > "$wh_sql" <<'WHSQL'
+.mode csv
+.headers off
+SELECT 'dim_volunteer', (SELECT COUNT(*) FROM dim_volunteer), (SELECT COUNT(*) FROM ods.Volunteer);
+SELECT 'dim_event', (SELECT COUNT(*) FROM dim_event), (SELECT COUNT(*) FROM ods.Event);
+SELECT 'dim_shift', (SELECT COUNT(*) FROM dim_shift), (SELECT COUNT(*) FROM ods.Shift);
+SELECT 'fact_assignment', (SELECT COUNT(*) FROM fact_assignment), (SELECT COUNT(*) FROM ods.VolunteerShift);
+SELECT 'fact_assignment_approved', (SELECT COUNT(*) FROM fact_assignment WHERE approved_at IS NOT NULL), (SELECT COUNT(*) FROM ods.VolunteerShift WHERE ApprovedAt IS NOT NULL);
+WHSQL
+  wh_out="$(BUILD_CNF="$BUILD_CNF" ./warehouse/warehouse.sh sql "$wh_sql" 2>&1 | tr -d '"\r' || true)"
+  rm -f "$wh_sql"
+  for t in dim_volunteer dim_event dim_shift fact_assignment fact_assignment_approved; do
+    line="$(printf '%s\n' "$wh_out" | grep -E "^$t," | head -1 || true)"
+    wh_n="$(printf '%s' "$line" | cut -d, -f2)"
+    wh_o="$(printf '%s' "$line" | cut -d, -f3)"
+    if [ -n "$line" ] && [ "$wh_n" = "$wh_o" ]; then
+      ok "warehouse $t matches the operational database"
+    else
+      bad "warehouse $t matches the operational database ($line)"
+    fi
+  done
+  if BUILD_CNF="$BUILD_CNF" ./warehouse/warehouse.sh report >/dev/null 2>&1; then
+    ok "reporting database builds from the warehouse"
+  else
+    bad "reporting database builds from the warehouse"
+  fi
+  if BUILD_CNF="$BUILD_CNF" ./warehouse/warehouse.sh pull >/dev/null 2>&1; then
+    ok "Power BI pull queries run"
+  else
+    bad "Power BI pull queries run"
+  fi
+fi
+
+# NFR-07: credentials stay out of the repository
+echo "== credentials =="
+cred_files="$(git ls-files | grep -E '\.(cnf|pem|env)$|^\.env' || true)"
+if [ -z "$cred_files" ]; then
+  ok "no credential files tracked"
+else
+  bad "no credential files tracked: $cred_files"
+fi
+cred_lines="$(git grep -n -I -E "(password|passwd) *= *['\"]?[A-Za-z0-9]{6,}|IDENTIFIED BY '[^'{$]{6,}'" -- . ':!*.md' ':!*.example' | grep -v 'secrets\.' || true)"
+if [ -z "$cred_lines" ]; then
+  ok "no literal passwords tracked"
+else
+  bad "no literal passwords tracked: $cred_lines"
+fi
 
 if [ "$SCHEMA" -eq 1 ]; then
   echo
