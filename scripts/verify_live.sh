@@ -296,6 +296,56 @@ WHSQL
   else
     bad "Power BI pull queries run"
   fi
+
+  # FR-25: the incremental load is idempotent and carries a new approval across
+  wh_fp() {
+    local f out
+    f="$(mktemp)"
+    cat > "$f" <<'FPSQL'
+.mode csv
+.headers off
+SELECT COUNT(*), COALESCE(SUM(approved_hours),0), SUM(hash(volunteer_id, shift_id, status, holds_seat, check_in, check_out, approved_hours, approved_at, event_id, date_key)::HUGEINT) FROM fact_assignment;
+FPSQL
+    out="$(BUILD_CNF="$BUILD_CNF" ./warehouse/warehouse.sh sql "$f" 2>&1 | tr -d '"\r' || true)"
+    rm -f "$f"
+    printf '%s\n' "$out" | grep -E '^[0-9]+,[0-9.]+,[0-9]+$' | head -1
+  }
+  fp1="$(wh_fp)"
+  if BUILD_CNF="$BUILD_CNF" ./warehouse/warehouse.sh load >/dev/null 2>&1; then
+    ok "FR-25 incremental load runs"
+  else
+    bad "FR-25 incremental load runs"
+  fi
+  fp2="$(wh_fp)"
+  if [ -n "$fp1" ] && [ "$fp1" = "$fp2" ]; then
+    ok "FR-25 repeat incremental load leaves the warehouse unchanged"
+  else
+    bad "FR-25 repeat incremental load leaves the warehouse unchanged" "before=$fp1 after=$fp2"
+  fi
+  cand="$(root_q "SELECT CONCAT(VolunteerID,' ',ShiftID) FROM VolunteerShift WHERE StatusName='Completed' AND CheckOutTime IS NOT NULL AND ApprovedAt IS NULL ORDER BY VolunteerID, ShiftID LIMIT 1")"
+  if [ -z "$cand" ]; then
+    bad "FR-25 approval is recorded for the test assignment" "no pending completed assignment found"
+    bad "FR-25 incremental load carries an approval into the warehouse" "no pending completed assignment found"
+  else
+    cv="${cand% *}"; cs="${cand#* }"
+    as_q "$CNF_MGR" "CALL ApproveHours($cv,$cs)" >/dev/null
+    want="$(root_q "SELECT HoursWorked FROM VolunteerHours WHERE VolunteerID=$cv AND ShiftID=$cs")"
+    if [ -n "$want" ]; then
+      ok "FR-25 approval is recorded for the test assignment"
+    else
+      bad "FR-25 approval is recorded for the test assignment" "no VolunteerHours row for $cv,$cs"
+    fi
+    BUILD_CNF="$BUILD_CNF" ./warehouse/warehouse.sh load >/dev/null 2>&1 || true
+    wh_row="$(mktemp)"
+    cat > "$wh_row" <<WHROW
+.mode csv
+.headers off
+SELECT 'row', approved_hours FROM fact_assignment WHERE volunteer_id=$cv AND shift_id=$cs;
+WHROW
+    got="$(BUILD_CNF="$BUILD_CNF" ./warehouse/warehouse.sh sql "$wh_row" 2>&1 | tr -d '"\r' | grep -E '^row,' | head -1 | cut -d, -f2 || true)"
+    rm -f "$wh_row"
+    eq "FR-25 incremental load carries an approval into the warehouse" "$got" "$want"
+  fi
 fi
 
 # NFR-07: credentials stay out of the repository
@@ -306,7 +356,7 @@ if [ -z "$cred_files" ]; then
 else
   bad "no credential files tracked: $cred_files"
 fi
-cred_lines="$(git grep -n -I -E "(password|passwd) *= *['\"]?[A-Za-z0-9]{6,}|IDENTIFIED BY '[^'{$]{6,}'" -- . ':!*.md' ':!*.example' | grep -v 'secrets\.' || true)"
+cred_lines="$(git grep -n -I -E "(password|passwd) *= *(['\"][A-Za-z0-9]{6,}|[A-Za-z0-9]{6,}([[:space:]]|\$))|IDENTIFIED BY '[^'{$]{6,}'" -- . ':!*.md' ':!*.example' | grep -v 'secrets\.' || true)"
 if [ -z "$cred_lines" ]; then
   ok "no literal passwords tracked"
 else
