@@ -125,7 +125,32 @@ The suite earned its place by finding real defects during the final week. Each o
 - Warehouse tests check that the build succeeds and that the loaded counts equal the operational counts. The incremental load is exercised by the build and load scripts but has no separate pass-fail test in the suite.
 - The assumption that unverifying a volunteer's background check does not block an existing assignment (AS-16) is stated but not covered by a test.
 
-## 10. Results for release v2.0
+## 10. Results for release v2.1
+
+These results are for the release tag below. Each figure comes from a log in `docs/evidence/`, and each log records the commit it ran against, so the figures belong to this tag and no other.
+
+| Item | Result | Source |
+|---|---|---|
+| Release tag | v2.1 | `git tag` |
+| Release commit | e6982f05c30f960e068b521753993e2c2d4dc631 | `git rev-parse v2.1^{commit}` |
+| Worktree clean at release | yes | `release_v2.1_20261214_172704.log` (checkout: clean) |
+| MySQL version | 26.7.0 | `verify_20261214_172705.log` header |
+| Build from the tag | passed: clean checkout, 25 build steps, consistency gate with no rows (STATUS: RELEASE OK) | `release_v2.1_20261214_172704.log` |
+| Verification checks | 168 passed, 0 failed | `RESULT:` line of `verify_20261214_172705.log` |
+| Warehouse incremental load (FR-25) | four checks, all inside the 168: the load runs; a repeated load leaves a fingerprint over every fact row unchanged; an approval made through `ApproveHours` is carried into its warehouse row | `verify_20261214_172705.log` |
+| Migration test | 18 of 18 checks passed | `schema_migration_20261214_171758.log` |
+| Data load for the scale study | seed 437, 50,605 assignments, 32,774 approved | `generate_large_seed437_20261214_171349.txt` |
+| Scale study (schema version 1) | one-week range filter: 49.3 times faster with an index; covering index for the range read: 9.3 times faster than no index; last page by keyset against OFFSET: 188.7 times faster; 400 attempts on 100 seats: exactly 100 held, no deadlocks | `scale_study_20261214_171407.txt` |
+| GUI offline tests | 50 passed | `gui_offline_tests_20261214.txt` |
+| Traceability | 48 requirements: 48 passed, 0 pending evidence, 0 failed, 0 problems | `trace_report_v2.1.md` |
+
+The tagged run reports 168 results. A plain `./scripts/verify_live.sh` reports one more, a "clean rebuild" line, because that script then does its own rebuild; the tagged build rebuilds from a clean checkout of the tag instead (section 4). Timing figures vary from run to run, so the v2.0 and v2.1 scale studies are both kept as evidence and the README quotes ranges.
+
+The browser GUI (`gui/`) is part of this release and is installed on top of the build by `gui/install.sh`; it is not in the build manifest and not in the tagged verification run. Its live checks were run by hand on a database built from this code base: the installer completed, the read-only live check passed 22 of 22, a manager's write succeeded, rule violations were refused and logged under the person's own login, a staff login was refused by MySQL itself, and a coordinator approved an owned event's assignment. The repeatable evidence for the GUI is the 50 offline tests above.
+
+A release passes when the exit criteria in section 5 hold. Known limits are in section 9.
+
+### Earlier release: v2.0
 
 These results are for the release tag below. Each figure comes from a log in `docs/evidence/`, and each log records the commit it ran against, so the figures belong to this tag and no other.
 
@@ -149,4 +174,4 @@ A release passes when the exit criteria in section 5 hold. Known limits are in s
 
 ## GUI extension supplement
 
-GUI verification: [requirements and traceability](gui/Testing_and_Traceability.md), [technical design](gui/Technical_Design.md), and [setup and demo guide](../gui/README.md). This extension targets current main/v2.0 and has separate offline evidence; live MySQL acceptance and the documented system-identity/EXECUTE-only architecture gaps remain open.
+GUI verification: [requirements and traceability](gui/Testing_and_Traceability.md), [technical design](gui/Technical_Design.md), and [setup and demo guide](../gui/README.md). This extension is part of release v2.1. It has repeatable offline evidence (50 tests) and was exercised by hand against a live MySQL server as described in section 10. The documented system-identity/EXECUTE-only architecture gap remains open: each person signs in with their own MySQL account, and there is no shared application account.
