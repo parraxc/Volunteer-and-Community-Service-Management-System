@@ -1,5 +1,5 @@
-verify_live started 2026-12-14 17:27:05 -0500
-commit:   e6982f05c30f960e068b521753993e2c2d4dc631
+verify_live started 2026-12-14 17:45:01 -0500
+commit:   a4d728bb8bbf2804251a55b52738288fcdc70b12
 worktree: clean
 mode:     build=0 schema-tests=0
 server:   26.7.0
@@ -200,4 +200,4 @@ PASS  warehouse ER diagram matches the schema file
 == traceability ==
 PASS  traceability matrix is complete and consistent
 RESULT: 168 passed, 0 failed
-log:    logs/verify_20261214_172705.log
+log:    logs/verify_20261214_174501.log

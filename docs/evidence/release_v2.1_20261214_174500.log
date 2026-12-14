@@ -1,53 +1,53 @@
 RELEASE BUILD
 tag:       v2.1 (annotated)
-commit:    e6982f05c30f960e068b521753993e2c2d4dc631
-HEAD:      a4d728bb8bbf2804251a55b52738288fcdc70b12 (not the tag; this run ignores your working tree and builds the tag)
+commit:    a4d728bb8bbf2804251a55b52738288fcdc70b12
+HEAD:      850c795f1292e914dba28a042ca64ea4f022fa09 (not the tag; this run ignores your working tree and builds the tag)
 checkout:  clean worktree of the tag (removed afterwards)
 
 == build (the tag's own build.sh and manifest)
-17:27:04  build started 2026-12-14 17:27:04 -0500
-17:27:04  commit:   e6982f05c30f960e068b521753993e2c2d4dc631
-17:27:04  tag:      v2.1
-17:27:04  worktree: clean
-17:27:04  manifest: 719390eb36ec50c4fb2231095acf3c655b3a4fd7da6a5974d1671b01fbd30aa9
-17:27:04  mode:     --rebuild
-17:27:04  verifying 25 manifest entries
-17:27:04  all hashes match
-17:27:04  server:   MySQL 26.7.0
-17:27:04  database volunteer_db exists: dropping it because --rebuild was given
-17:27:04  created database volunteer_db
-17:27:04  [1/25] sql    volunteer_DB/00_setup/account.sql
-17:27:04  [2/25] sql    volunteer_DB/01_tables/01_tables.sql
-17:27:04  [3/25] sql    volunteer_DB/01_tables/02_reference_data.sql
-17:27:04  [4/25] sql    volunteer_DB/01_tables/03_views.sql
-17:27:04  [5/25] sql    volunteer_DB/01_tables/04_schema_version.sql
-17:27:04  [6/25] sql    audit/00_infrastructure.sql
-17:27:04  [7/25] input  audit/generate_history.py (hash verified; not executed)
-17:27:04  [8/25] gen    audit/generate_history.sh
-17:27:04  [9/25] sql    audit/history.generated.sql  (generated, sha256 183a8b45469225835b8b80a6a07c4a948fb9d74673e29a9f7eddd61f3473ce67)
-17:27:04  [10/25] sql    volunteer_DB/02_routines/01_save_assigment_procedure.sql
-17:27:04  [11/25] sql    volunteer_DB/02_routines/02_apporve_hours_procedures.sql
-17:27:04  [12/25] sql    volunteer_DB/02_routines/03_indicator_function.sql
-17:27:05  [13/25] sql    volunteer_DB/03_triggers/01_event_triggers.sql
-17:27:05  [14/25] sql    volunteer_DB/03_triggers/02_shift_triggers.sql
-17:27:05  [15/25] sql    volunteer_DB/03_triggers/03_volunteershift_triggers.sql
-17:27:05  [16/25] sql    volunteer_DB/03_triggers/04_volunteerhours_triggers.sql
-17:27:05  [17/25] sql    volunteer_DB/03_triggers/05_staffmember_triggers.sql
-17:27:05  [18/25] sql    volunteer_DB/03_triggers/06_indicator_triggers.sql
-17:27:05  [19/25] sql    volunteer_DB/04_seed/01_sample_data.sql
-17:27:05  [20/25] sql    volunteer_DB/07_security/01_definer_roles.sql
-17:27:05  [21/25] sql    audit/02_read_access.sql
-17:27:05  [22/25] gen    scripts/generate_roles.sh
-17:27:05  [23/25] sql    volunteer_DB/07_security/02_roles.generated.sql  (generated, sha256 0f73be9b025f647289698396d1227347b7414859d437b318507aa8eb89410a9f)
-17:27:05  [24/25] migrate migrations/002_scale_indexes.sql  (schema version 2)
-17:27:05  [25/25] check  scripts/check_consistency.sql  (no rows)
-17:27:05  schema version: 2
-17:27:05  BUILD OK (25 steps)
-17:27:05  log file: /var/folders/96/3vh0vrlj6s326shl5jj51_jh0000gn/T/volunteer_release.0cUs3C/src/logs/build_20261214_172704.log
+17:45:01  build started 2026-12-14 17:45:01 -0500
+17:45:01  commit:   a4d728bb8bbf2804251a55b52738288fcdc70b12
+17:45:01  tag:      v2.1
+17:45:01  worktree: clean
+17:45:01  manifest: 719390eb36ec50c4fb2231095acf3c655b3a4fd7da6a5974d1671b01fbd30aa9
+17:45:01  mode:     --rebuild
+17:45:01  verifying 25 manifest entries
+17:45:01  all hashes match
+17:45:01  server:   MySQL 26.7.0
+17:45:01  database volunteer_db exists: dropping it because --rebuild was given
+17:45:01  created database volunteer_db
+17:45:01  [1/25] sql    volunteer_DB/00_setup/account.sql
+17:45:01  [2/25] sql    volunteer_DB/01_tables/01_tables.sql
+17:45:01  [3/25] sql    volunteer_DB/01_tables/02_reference_data.sql
+17:45:01  [4/25] sql    volunteer_DB/01_tables/03_views.sql
+17:45:01  [5/25] sql    volunteer_DB/01_tables/04_schema_version.sql
+17:45:01  [6/25] sql    audit/00_infrastructure.sql
+17:45:01  [7/25] input  audit/generate_history.py (hash verified; not executed)
+17:45:01  [8/25] gen    audit/generate_history.sh
+17:45:01  [9/25] sql    audit/history.generated.sql  (generated, sha256 183a8b45469225835b8b80a6a07c4a948fb9d74673e29a9f7eddd61f3473ce67)
+17:45:01  [10/25] sql    volunteer_DB/02_routines/01_save_assigment_procedure.sql
+17:45:01  [11/25] sql    volunteer_DB/02_routines/02_apporve_hours_procedures.sql
+17:45:01  [12/25] sql    volunteer_DB/02_routines/03_indicator_function.sql
+17:45:01  [13/25] sql    volunteer_DB/03_triggers/01_event_triggers.sql
+17:45:01  [14/25] sql    volunteer_DB/03_triggers/02_shift_triggers.sql
+17:45:01  [15/25] sql    volunteer_DB/03_triggers/03_volunteershift_triggers.sql
+17:45:01  [16/25] sql    volunteer_DB/03_triggers/04_volunteerhours_triggers.sql
+17:45:01  [17/25] sql    volunteer_DB/03_triggers/05_staffmember_triggers.sql
+17:45:01  [18/25] sql    volunteer_DB/03_triggers/06_indicator_triggers.sql
+17:45:01  [19/25] sql    volunteer_DB/04_seed/01_sample_data.sql
+17:45:01  [20/25] sql    volunteer_DB/07_security/01_definer_roles.sql
+17:45:01  [21/25] sql    audit/02_read_access.sql
+17:45:01  [22/25] gen    scripts/generate_roles.sh
+17:45:01  [23/25] sql    volunteer_DB/07_security/02_roles.generated.sql  (generated, sha256 0f73be9b025f647289698396d1227347b7414859d437b318507aa8eb89410a9f)
+17:45:01  [24/25] migrate migrations/002_scale_indexes.sql  (schema version 2)
+17:45:01  [25/25] check  scripts/check_consistency.sql  (no rows)
+17:45:01  schema version: 2
+17:45:01  BUILD OK (25 steps)
+17:45:01  log file: /var/folders/96/3vh0vrlj6s326shl5jj51_jh0000gn/T/volunteer_release.0KG8Kx/src/logs/build_20261214_174501.log
 
 == verify (the tag's own scripts/verify_live.sh)
-verify_live started 2026-12-14 17:27:05 -0500
-commit:   e6982f05c30f960e068b521753993e2c2d4dc631
+verify_live started 2026-12-14 17:45:01 -0500
+commit:   a4d728bb8bbf2804251a55b52738288fcdc70b12
 worktree: clean
 mode:     build=0 schema-tests=0
 server:   26.7.0
@@ -248,12 +248,12 @@ PASS  warehouse ER diagram matches the schema file
 == traceability ==
 PASS  traceability matrix is complete and consistent
 RESULT: 168 passed, 0 failed
-log:    logs/verify_20261214_172705.log
+log:    logs/verify_20261214_174501.log
 
 == release evidence
 tag:        v2.1
-commit:     e6982f05c30f960e068b521753993e2c2d4dc631
-logs:       build_20261214_172704.log verify_20261214_172705.log warehouse_build_20261214_172716.log warehouse_load_20261214_172716.log warehouse_pull_20261214_172716.log warehouse_report_20261214_172716.log warehouse_sql_20261214_172716.log warehouse_sql_20261214_172717.log
+commit:     a4d728bb8bbf2804251a55b52738288fcdc70b12
+logs:       build_20261214_174501.log verify_20261214_174501.log warehouse_build_20261214_174512.log warehouse_load_20261214_174513.log warehouse_pull_20261214_174513.log warehouse_report_20261214_174512.log warehouse_sql_20261214_174512.log warehouse_sql_20261214_174513.log
 verify:     168 passed, 0 failed
 checkout:   clean
 STATUS:     RELEASE OK
