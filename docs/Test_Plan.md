@@ -132,12 +132,12 @@ These results are for the release tag below. Each figure comes from a log in `do
 | Item | Result | Source |
 |---|---|---|
 | Release tag | v2.1 | `git tag` |
-| Release commit | e6982f05c30f960e068b521753993e2c2d4dc631 | `git rev-parse v2.1^{commit}` |
-| Worktree clean at release | yes | `release_v2.1_20261214_172704.log` (checkout: clean) |
-| MySQL version | 26.7.0 | `verify_20261214_172705.log` header |
-| Build from the tag | passed: clean checkout, 25 build steps, consistency gate with no rows (STATUS: RELEASE OK) | `release_v2.1_20261214_172704.log` |
-| Verification checks | 168 passed, 0 failed | `RESULT:` line of `verify_20261214_172705.log` |
-| Warehouse incremental load (FR-25) | four checks, all inside the 168: the load runs; a repeated load leaves a fingerprint over every fact row unchanged; an approval made through `ApproveHours` is carried into its warehouse row | `verify_20261214_172705.log` |
+| Release commit | a4d728bb8bbf2804251a55b52738288fcdc70b12 | `git rev-parse v2.1^{commit}` |
+| Worktree clean at release | yes | `release_v2.1_20261214_174500.log` (checkout: clean) |
+| MySQL version | 26.7.0 | `verify_20261214_174501.log` header |
+| Build from the tag | passed: clean checkout, 25 build steps, consistency gate with no rows (STATUS: RELEASE OK) | `release_v2.1_20261214_174500.log` |
+| Verification checks | 168 passed, 0 failed | `RESULT:` line of `verify_20261214_174501.log` |
+| Warehouse incremental load (FR-25) | four checks, all inside the 168: the load runs; a repeated load leaves a fingerprint over every fact row unchanged; an approval made through `ApproveHours` is carried into its warehouse row | `verify_20261214_174501.log` |
 | Migration test | 18 of 18 checks passed | `schema_migration_20261214_171758.log` |
 | Data load for the scale study | seed 437, 50,605 assignments, 32,774 approved | `generate_large_seed437_20261214_171349.txt` |
 | Scale study (schema version 1) | one-week range filter: 49.3 times faster with an index; covering index for the range read: 9.3 times faster than no index; last page by keyset against OFFSET: 188.7 times faster; 400 attempts on 100 seats: exactly 100 held, no deadlocks | `scale_study_20261214_171407.txt` |
