@@ -1,0 +1,199 @@
+verify_live started 2026-12-13 22:52:18 -0500
+commit:   1d222c54046124d8f02057691e1fdf85a93df28d
+worktree: clean
+mode:     build=0 schema-tests=0
+server:   26.7.0
+
+== logins
+PASS  login mgr_test
+PASS  login coord_test1
+PASS  login staff_test
+
+== structure: history exists for every table
+PASS  a history table for every audited base table
+PASS  5 audit triggers per table
+PASS  coverage ASSET: audited records = rows
+PASS  coverage AssignmentStatus: audited records = rows
+PASS  coverage AssignmentTransition: audited records = rows
+PASS  coverage Event: audited records = rows
+PASS  coverage Indicator: audited records = rows
+PASS  coverage IndicatorBinding: audited records = rows
+PASS  coverage IndicatorValue: audited records = rows
+PASS  coverage Role: audited records = rows
+PASS  coverage RoleEntitlement: audited records = rows
+PASS  coverage Shift: audited records = rows
+PASS  coverage Skill: audited records = rows
+PASS  coverage StaffMember: audited records = rows
+PASS  coverage Volunteer: audited records = rows
+PASS  coverage VolunteerHours: audited records = rows
+PASS  coverage VolunteerShift: audited records = rows
+PASS  coverage VolunteerSkill: audited records = rows
+
+== T1 success path: a change is captured
+PASS  T1 one update adds exactly one history row
+PASS  T1 audit trail shows the new value
+
+== T2 rollback removes the change and its history together
+PASS  T2 history row inside transaction / after rollback / name unchanged
+
+== T4a history rows cannot be changed (even by the admin account)
+PASS  T4a UPDATE on a history row refused
+PASS  T4a DELETE on a history row refused
+
+== procedure errors (what the caller receives)
+PASS  E1 unknown volunteer -> not_found 45300
+PASS  E2 unknown shift -> not_found 45300
+PASS  E3 unknown status -> invalid 45100
+PASS  setup: manager completes assignment 1/9
+PASS  E4 backward transition -> conflict 45200
+PASS  E5 approving a Scheduled assignment -> conflict 45200
+PASS  setup: manager completes assignment 2/9
+PASS  E6 coordinator of another event -> forbidden 45400
+
+== rejection journal
+PASS  every refused procedure call was journaled (E1-E6)
+PASS  journal names the acting person for a forbidden call
+PASS  T4b journal UPDATE refused
+PASS  T4b journal DELETE refused
+
+== late failure and unexpected error
+PASS  T-late failure after rows changed -> critical 45900
+PASS  T-late approval columns rolled back
+PASS  T-late no partial history rows (shift/hours)
+PASS  T-late the rejection survived the rollback
+PASS  E7 unexpected error -> caller gets critical 45900
+PASS  E7 caller message carries the original errno
+PASS  E7 journal keeps the original diagnostics
+PASS  control: approval succeeds once the fault is removed
+PASS  control: approval wrote its history rows
+
+== permissions
+PASS  P1 manager reads v_AuditTrail
+PASS  P2 manager reads the rejection journal
+PASS  P3 manager cannot read history tables directly
+PASS  P4 manager cannot call the journal helper
+PASS  P5 coordinator cannot read the audit trail
+PASS  P6 coordinator cannot read the journal
+PASS  P7 staff cannot read the audit trail
+PASS  P8 staff cannot read the journal
+
+== ER diagram matches the schema
+PASS  ER diagram matches the live schema
+
+== schema version (Principle 8)
+PASS  SchemaVersion is at the latest version in the manifest
+PASS  every SchemaVersion row has a checksum
+PASS  every routine carries a schema_version stamp (unstamped listed)
+PASS  migration 2 index ix_vs_checkin_out exists
+
+== acceptance tests (volunteer_DB/06_tests/run_tests.py)
+PASS  FR-01..07 fixture entities and M:N skill memberships
+PASS  BR-05 invalid event coordinator rejected
+PASS  BR-06 invalid staff role rejected
+PASS  BR-07 capacity and chronological constraints
+PASS  BR-08 shift outside event date rejected
+PASS  BR-03 missing parent event rejected
+PASS  hours require exact assignment
+PASS  BR-26 duplicate login rejected
+PASS  BR-39 shift role must be an active reference value
+PASS  BR-40 reference value cannot be deleted
+PASS  FR-09 unverified volunteer rejected
+PASS  BR-43 nonexistent volunteer rejected
+PASS  BR-43 nonexistent shift rejected
+PASS  FR-22 rejected request is journaled and class is not_found 45300
+PASS  BR-34 new attendance rejected
+PASS  FR-05 assignment succeeds through procedure
+PASS  FR-08 duplicate assignment rejected
+PASS  FR-11 full shift rejected
+PASS  FR-10 overlap rejected
+PASS  FR-10 back-to-back accepted
+PASS  BR-34 new non-Scheduled assignment rejected
+PASS  BR-20 cancel scheduled assignment
+PASS  FR-11 cancellation frees capacity
+PASS  BR-20 reactivation on full shift rejected
+PASS  BR-20 cancel replacement
+PASS  BR-20 reactivation with free capacity succeeds
+PASS  FR-09 verify volunteer then assign
+PASS  BR-17 early check-in rejected
+PASS  BR-17 check-in at end rejected
+PASS  FR-17 check-in derives In-Progress
+PASS  BR-18 reversed checkout rejected
+PASS  BR-17 next-day checkout rejected
+PASS  FR-17 checkout derives Completed
+PASS  BR-20 completed assignment cannot cancel
+PASS  BR-16 completed requires times
+PASS  FR-17 contradictory status rejected
+PASS  FR-17 both times derive Completed
+PASS  FR-14 wrong coordinator cannot approve
+PASS  FR-12 incomplete assignment cannot approve
+PASS  FR-13 approve 3.00 hours
+PASS  BR-22 duplicate approval rejected
+PASS  BR-24 approved attendance immutable
+PASS  approval metadata is set after approval
+PASS  BR-28 approver comes from actual account
+PASS  BR-19 assignment DELETE blocked by trigger
+PASS  BR-36 hours UPDATE blocked by trigger
+PASS  BR-36 hours DELETE blocked by trigger
+PASS  BR-30 history UPDATE blocked by trigger
+PASS  BR-30 history DELETE blocked by trigger
+PASS  FR-19 event date immutable with shifts
+PASS  FR-19 shift capacity immutable with assignments
+PASS  FR-19 coordinator role protected
+PASS  FR-19 empty shift edits allowed
+PASS  FR-20 transition table drives permitted status changes
+PASS  BR-21 coordinator may assign on any event
+PASS  BR-21 manager may assign on any event
+PASS  FR-12 manager may approve hours on any event
+PASS  BR-42 lock timeout is reported as retry 40001
+PASS  BR-44 early check-out returns a warning not an error
+PASS  BR-44 a shift that becomes full returns a warning
+PASS  FR-21 decoded views are readable by every role
+PASS  FR-15 staff can read volunteer data
+PASS  FR-15 denied staff write
+PASS  FR-15 denied coordinator event write
+PASS  FR-15 denied direct assignment write
+PASS  FR-15 denied direct hours insert
+PASS  FR-15 denied staff audit read
+PASS  FR-15 denied coordinator journal read
+PASS  FR-15 denied staff approved-hours read
+PASS  FR-15 denied coordinator audit read
+PASS  FR-15 denied staff delete
+PASS  FR-16 mapped actor and audit before/after images
+PASS  transaction rollback removes data and history together
+PASS  BR-20 No-Show is final
+PASS  BR-22 rounded-zero approval rolled back
+PASS  failed approval leaves no hours or metadata
+PASS  RQ-01 directory includes all fixture volunteers
+PASS  RQ-02 roster filters cancelled rows
+PASS  RQ-03 empty and full capacities
+PASS  RQ-04 pending excludes approved hours
+PASS  RQ-05 inclusive date range and zero-hour volunteers
+PASS  RQ-06 distinct volunteer across two shifts
+PASS  RQ-07 skill search handles M:N
+PASS  RQ-08 only unverified volunteers
+PASS  RQ-09 attendance retains No-Show and Cancelled
+PASS  RQ-10 manager audit filtering and ordering
+PASS  RQ-10 coordinator cannot execute audit report
+PASS  FR-18 two sessions contend for final capacity slot
+PASS  FR-18 two sessions contend for overlapping assignments
+PASS  FR-18 simultaneous approval creates one hours record
+PASS  killed transaction rolls back data and history
+PASS  final global integrity invariants
+== warehouse ==
+PASS  warehouse builds from the operational database
+PASS  warehouse dim_volunteer matches the operational database
+PASS  warehouse dim_event matches the operational database
+PASS  warehouse dim_shift matches the operational database
+PASS  warehouse fact_assignment matches the operational database
+PASS  warehouse fact_assignment_approved matches the operational database
+PASS  reporting database builds from the warehouse
+PASS  Power BI pull queries run
+== credentials ==
+PASS  no credential files tracked
+PASS  no literal passwords tracked
+
+PASS  warehouse ER diagram matches the schema file
+== traceability ==
+PASS  traceability matrix is complete and consistent
+RESULT: 164 passed, 0 failed
+log:    logs/verify_20261213_225218.log

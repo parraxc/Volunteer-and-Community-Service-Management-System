@@ -1,0 +1,43 @@
+schema migration test started 2026-12-13 22:52:14 -0500
+commit:   1d222c54046124d8f02057691e1fdf85a93df28d
+worktree: clean
+latest schema version in the manifest: 2
+
+== build version 1 only
+PASS  build to version 1 succeeds
+PASS  database is at version 1
+PASS  version 1 row is stamped (commit and checksum)
+PASS  the version 2 index does not exist yet
+
+== load data (generator, small)
+PASS  data generator succeeds
+VolunteerShift rows before: 1214
+PASS  snapshot covers every data table
+
+== apply the migration to the existing database
+PASS  migrate.sh succeeds
+    22:52:16  migrate started; commit 1d222c54046124d8f02057691e1fdf85a93df28d; worktree clean; database is at schema version 1
+    22:52:16  applying version 2: migrations/002_scale_indexes.sql
+    22:52:16  migrated 1 step(s): now at schema version 2
+    22:52:16  log file: logs/migrate_20261213_225216.log
+PASS  database is at the latest version
+PASS  the version 2 index exists (2 columns)
+PASS  every SchemaVersion row has a checksum
+
+== the data survived the migration
+PASS  CHECKSUM TABLE identical for every data table
+PASS  VolunteerShift row count unchanged
+
+== running the migration again changes nothing
+PASS  second run succeeds
+PASS  second run reports nothing to apply
+
+== a fresh build of version 2 equals the migrated database
+PASS  fresh build of the latest version succeeds
+PASS  fresh build is at the latest version
+PASS  structure signature: migrated == freshly built
+PASS  version register: migrated == freshly built
+
+RESULT: 18 passed, 0 failed
+log:    logs/schema_migration_20261213_225214.log
+note:   volunteer_db was rebuilt and holds no generated data now.
