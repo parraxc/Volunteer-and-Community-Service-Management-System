@@ -11,6 +11,7 @@ warehouse/*.duckdb
 
 # GUI local runtime and credentials
 .venv/
+.venv-1/
 __pycache__/
 .pytest_cache/
 *.pyc
