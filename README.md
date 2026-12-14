@@ -356,7 +356,7 @@ python3 scripts/scale_study.py                     # needs the large data set
 |---|---|
 | Range filter on `VolunteerShift.CheckInTime`, one week of 50,000 rows | table scan to index range scan, roughly 40 to 50 times faster |
 | Same range returning columns, covering index `(CheckInTime, CheckOutTime)` | roughly 9 to 10 times faster than no index, and faster than a plain index |
-| Last page of `VolunteerShiftHistory`, `OFFSET` against a keyset cursor | about 230 times faster, identical rows |
+| Last page of `VolunteerShiftHistory`, `OFFSET` against a keyset cursor | roughly 190 to 250 times faster, identical rows |
 | `v_AuditTrail`, one page of 50 (about 700,000 rows) | about 0.9 s; not optimised, reported as measured |
 | 8 sessions competing for a 100-seat shift (400 attempts) | exactly 100 seats held, the rest refused with `conflict`, no deadlocks |
 | `SaveAssignment` throughput, 1 session against 8 on separate shifts and volunteers | modest scaling (about 1.3 times); cause not isolated |
