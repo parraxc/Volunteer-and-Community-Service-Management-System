@@ -421,4 +421,4 @@ How the system is verified, with the commands, the six test levels, the entry an
 
 ## GUI extension supplement
 
-GUI service and metadata design: [requirements and traceability](gui/Testing_and_Traceability.md), [technical design](gui/Technical_Design.md), and [setup and demo guide](../gui/README.md). This extension targets current main/v2.0 and has separate offline evidence; live MySQL acceptance and the documented system-identity/EXECUTE-only architecture gaps remain open.
+GUI service and metadata design: [requirements and traceability](gui/Testing_and_Traceability.md), [technical design](gui/Technical_Design.md), and [setup and demo guide](../gui/README.md).

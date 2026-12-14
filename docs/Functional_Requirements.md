@@ -289,4 +289,4 @@ Each criterion is a statement the automated checks verify. A test's name is its 
 
 ## GUI extension supplement
 
-GUI functional requirements: [requirements and traceability](gui/Testing_and_Traceability.md), [technical design](gui/Technical_Design.md), and [setup and demo guide](../gui/README.md). This extension targets current main/v2.0 and has separate offline evidence; live MySQL acceptance and the documented system-identity/EXECUTE-only architecture gaps remain open.
+GUI functional requirements: [requirements and traceability](gui/Testing_and_Traceability.md), [technical design](gui/Technical_Design.md), and [setup and demo guide](../gui/README.md). 
