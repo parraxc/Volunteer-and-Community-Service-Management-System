@@ -1,0 +1,50 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net">
+  <diagram name="GUI architecture">
+    <mxGraphModel dx="1040" dy="650" grid="1" page="1" pageWidth="1100" pageHeight="850">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="browser" value="Browser GUI&#10;Daily metrics / drill-down&#10;Metadata forms / paged grids" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#64748b;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="40" y="90" width="230" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="service" value="Python application service&#10;Session / permissions / validation&#10;Bound reads / procedure calls" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#64748b;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="340" y="90" width="270" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="ods" value="MySQL operational store&#10;Core tables + GUI metadata&#10;SaveAssignment / ApproveHours" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#64748b;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="680" y="90" width="300" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="audit" value="Temporal history + audit view&#10;Attribute changes / rejected attempts&#10;Manager audit query" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#64748b;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="680" y="280" width="300" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="wh" value="Columnar warehouse.duckdb&#10;Incremental watermark + comparison&#10;Dimensions / assignment facts" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#64748b;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="680" y="450" width="300" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="report" value="Separate reporting.duckdb&#10;Quarterly aggregates&#10;Read-only paged report grids" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#64748b;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="340" y="450" width="270" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="meta" value="Metadata extension&#10;GuiEntity 1 → N GuiField&#10;FK: GuiField.EntityName" style="rounded=1;whiteSpace=wrap;html=0;fillColor=#ffffff;strokeColor=#64748b;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="40" y="450" width="230" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="edge0" value="HTTPS / JSON" edge="1" parent="1" source="browser" target="service" style="edgeStyle=orthogonalEdgeStyle;rounded=0;endArrow=block;html=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge1" value="MySQL session" edge="1" parent="1" source="service" target="ods" style="edgeStyle=orthogonalEdgeStyle;rounded=0;endArrow=block;html=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge2" value="Generated history" edge="1" parent="1" source="ods" target="audit" style="edgeStyle=orthogonalEdgeStyle;rounded=0;endArrow=block;html=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge3" value="Intraday extraction" edge="1" parent="1" source="ods" target="wh" style="edgeStyle=orthogonalEdgeStyle;rounded=0;endArrow=block;html=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge4" value="Aggregate refresh" edge="1" parent="1" source="wh" target="report" style="edgeStyle=orthogonalEdgeStyle;rounded=0;endArrow=block;html=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge5" value="DuckDB reads" edge="1" parent="1" source="report" target="service" style="edgeStyle=orthogonalEdgeStyle;rounded=0;endArrow=block;html=0;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

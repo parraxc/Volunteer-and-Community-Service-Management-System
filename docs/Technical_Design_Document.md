@@ -417,3 +417,8 @@ How the system is verified, with the commands, the six test levels, the entry an
 
 `docs/traceability.csv` links each requirement (FR-01 to FR-25, NFR-01 to NFR-07, RQ-01 to RQ-16) to its design decision, the database objects or files that implement it, the tests that verify it, and release evidence where needed. `scripts/trace_check.py` checks the matrix at the end of every verification run: each object must exist in the live schema, each test must appear as `PASS` in the same run's log, and the requirement IDs must equal those in the FRD. For a release, the same check runs against the release log and the tag, and its report is saved in `docs/evidence/`. The design decisions in section 6 are the ones the matrix cites.
 
+
+
+## GUI extension supplement
+
+GUI service and metadata design: [requirements and traceability](gui/Testing_and_Traceability.md), [technical design](gui/Technical_Design.md), and [setup and demo guide](../gui/README.md). This extension targets current main/v2.0 and has separate offline evidence; live MySQL acceptance and the documented system-identity/EXECUTE-only architecture gaps remain open.

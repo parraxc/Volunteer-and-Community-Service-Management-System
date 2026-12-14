@@ -8,3 +8,11 @@ warehouse/*.duckdb
 warehouse/*.duckdb
 warehouse/*.duckdb
 warehouse/*.duckdb
+
+# GUI local runtime and credentials
+.venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+.env
+gui/*.cnf

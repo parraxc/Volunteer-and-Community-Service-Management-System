@@ -286,3 +286,7 @@ Each criterion is a statement the automated checks verify. A test's name is its 
 | NFR-05 | At 50,000 assignments the one-week range query is under 10 ms, the keyset page is faster than deep OFFSET, and 400 attempts on 100 seats leave exactly 100 held. | evidence: `docs/evidence/*scale_study*`; evidence: `docs/evidence/*generate_large*` |
 | NFR-06 | Every requirement maps to a design decision, an object, a test and its executed result for the tagged release. | traceability matrix is complete and consistent |
 | NFR-07 | No login file or password is tracked in the repository. | no credential files tracked; no literal passwords tracked |
+
+## GUI extension supplement
+
+GUI functional requirements: [requirements and traceability](gui/Testing_and_Traceability.md), [technical design](gui/Technical_Design.md), and [setup and demo guide](../gui/README.md). This extension targets current main/v2.0 and has separate offline evidence; live MySQL acceptance and the documented system-identity/EXECUTE-only architecture gaps remain open.

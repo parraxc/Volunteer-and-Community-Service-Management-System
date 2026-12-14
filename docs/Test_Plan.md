@@ -145,3 +145,8 @@ These results are for the release tag below. Each figure comes from a log in `do
 The tagged run reports 164 results. A plain `./scripts/verify_live.sh` reports one more, a "clean rebuild" line, because that script then does its own rebuild; the tagged build rebuilds from a clean checkout of the tag instead (section 4).
 
 A release passes when the exit criteria in section 5 hold. Known limits are in section 9.
+
+
+## GUI extension supplement
+
+GUI verification: [requirements and traceability](gui/Testing_and_Traceability.md), [technical design](gui/Technical_Design.md), and [setup and demo guide](../gui/README.md). This extension targets current main/v2.0 and has separate offline evidence; live MySQL acceptance and the documented system-identity/EXECUTE-only architecture gaps remain open.

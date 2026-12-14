@@ -45,7 +45,7 @@ class IntegrationContract(unittest.TestCase):
         for line in (ROOT/'manifest.txt').read_text().splitlines():
             if not line or line.startswith('#'):continue
             kind,path,digest=line.split()
-            self.assertIn(kind,{'sql','gen','check','file'})
+            self.assertIn(kind,{'sql','gen','check','file','migration'})
             if digest!='GENERATED':self.assertEqual(hashlib.sha256((ROOT/path).read_bytes()).hexdigest(),digest,path)
     def test_manifest_dependencies(self):
         paths=[line.split()[1] for line in (ROOT/'manifest.txt').read_text().splitlines() if line and not line.startswith('#')]
@@ -58,7 +58,7 @@ class IntegrationContract(unittest.TestCase):
         before('audit/02_read_access.sql','scripts/generate_roles.sh')
     def test_generator_file_is_verified(self):
         self.assertIn('file     audit/generate_history.py',(ROOT/'manifest.txt').read_text())
-        self.assertIn('sql|gen|check|file)',(ROOT/'build.sh').read_text())
+        self.assertIn('sql|gen|check|file|migration)',(ROOT/'build.sh').read_text())
     def test_no_caller_identity_in_rejection_helper(self):
         s=(ROOT/'audit/00_infrastructure.sql').read_text()
         signature=s.split('PROCEDURE RecordRejectedAttempt(')[1].split(')\nSQL SECURITY')[0]

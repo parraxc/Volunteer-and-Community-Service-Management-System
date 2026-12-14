@@ -15,7 +15,8 @@ SELECT sd.ShiftID, sd.EventID, sd.ShiftRole, sd.ShiftRoleDescription, sd.Capacit
 FROM ods.v_ShiftDecoded sd;
 
 -- 2. the batch: anything approved since the watermark (with a 5-minute overlap
---    for late commits), plus assignments the warehouse has never seen
+--    for late commits), new assignments, and changed unapproved attendance.
+--    The comparison sweep also catches cancellations and changed event/date mappings.
 CREATE TEMP TABLE batch AS
 SELECT vs.VolunteerID AS volunteer_id, vs.ShiftID AS shift_id, s.EventID AS event_id,
        CAST(strftime(e.EventDate, '%Y%m%d') AS INTEGER) AS date_key,
@@ -36,6 +37,16 @@ LEFT JOIN ods.VolunteerHours vh
        ON vh.VolunteerID = vs.VolunteerID AND vh.ShiftID = vs.ShiftID
 WHERE vs.ApprovedAt > (SELECT last_value FROM load_watermark
                        WHERE source_name = 'approved_hours') - INTERVAL 5 MINUTE
+   OR EXISTS (SELECT 1 FROM fact_assignment f
+               WHERE f.volunteer_id=vs.VolunteerID AND f.shift_id=vs.ShiftID
+               AND (f.status IS DISTINCT FROM vs.StatusName
+                 OR f.holds_seat IS DISTINCT FROM CAST(st.HoldSeat AS BOOLEAN)
+                 OR f.check_in IS DISTINCT FROM vs.CheckInTime
+                 OR f.check_out IS DISTINCT FROM vs.CheckOutTime
+                 OR f.approved_hours IS DISTINCT FROM vh.HoursWorked
+                 OR f.approved_at IS DISTINCT FROM vs.ApprovedAt
+                 OR f.event_id IS DISTINCT FROM s.EventID
+                 OR f.date_key IS DISTINCT FROM CAST(strftime(e.EventDate, '%Y%m%d') AS INTEGER)))
    OR NOT EXISTS (SELECT 1 FROM fact_assignment f
                   WHERE f.volunteer_id = vs.VolunteerID AND f.shift_id = vs.ShiftID);
 

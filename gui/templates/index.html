@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Volunteer Operations</title>
+  <link rel="stylesheet" href="{{ url_for('static',filename='app.css') }}">
+  <script src="{{ url_for('static',filename='app.js') }}" defer></script>
+</head>
+<body>
+  <div id="mode-banner" class="mode-banner" {% if not demo %}hidden{% endif %}>PREVIEW · Synthetic local data. This is not a live MySQL or warehouse demonstration.</div>
+  <section id="login" class="login-shell">
+    <div class="login-card">
+      <div class="brand-mark">V</div><p class="eyebrow">COMMUNITY SERVICE MANAGEMENT</p>
+      <h1>Volunteer Operations</h1><p class="muted">Manage shifts, record attendance, and keep service hours accountable.</p>
+      <form id="login-form">
+        <label>Database username<input id="username" name="username" autocomplete="username" required maxlength="32"></label>
+        <label>Password<input id="password" name="password" type="password" autocomplete="current-password" required></label>
+        <button class="primary" type="submit">Sign in</button>
+      </form>
+      <p id="login-error" class="error-text" role="alert"></p>
+      {% if demo %}<div class="preview-logins"><span>Try a preview role:</span><button type="button" data-demo="demo_manager">Manager</button><button type="button" data-demo="demo_coordinator">Coordinator</button><button type="button" data-demo="demo_staff">Staff</button></div>{% endif %}
+      <p class="fine-print">Use your individual MySQL staff account. Permissions are checked by the database. Passwords are kept only in server memory for this session.</p>
+    </div>
+  </section>
+  <div id="workspace" class="workspace" hidden>
+    <aside class="sidebar">
+      <a href="#" class="brand"><span class="small-mark">V</span><span>Volunteer<br><strong>Operations</strong></span></a>
+      <p class="nav-heading">WORKSPACE</p><nav id="navigation" aria-label="Main navigation"></nav>
+      <div class="sidebar-bottom"><span id="person-name"></span><span id="person-role" class="muted"></span><button id="logout" type="button">Sign out</button></div>
+    </aside>
+    <main>
+      <header class="topbar"><span id="breadcrumb">Workspace</span><div><span class="connection-dot"></span><span id="connection-label">MySQL operational data</span><button id="refresh-metadata" type="button" title="Reload permissions, forms and workflow metadata">Refresh metadata</button></div></header>
+      <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+      <section id="page" class="page" aria-live="polite"></section>
+      <footer>Volunteer &amp; Community Service Management · All times are event-local unless labeled UTC.</footer>
+    </main>
+  </div>
+  <dialog id="editor"><div class="dialog-head"><h2 id="dialog-title"></h2><button id="close-dialog" type="button" aria-label="Close dialog">✕</button></div><div id="dialog-content"></div></dialog>
+</body>
+</html>

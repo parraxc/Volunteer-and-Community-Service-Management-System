@@ -16,6 +16,10 @@ Built and tested on MySQL 26.7.0 (macOS).
 MySQL (ODS)  --load-->  warehouse.duckdb  --report-->  reporting.duckdb  --pull-->  dashboard queries
 ```
 
+## Browser GUI
+
+The functional browser interface and Python application service are in [gui/README.md](gui/README.md). It includes a synthetic preview, additive installation on current main, metadata-driven forms, dashboard drill-down, paged grids, attendance/approval, audit history and DuckDB reporting. See [GUI requirements and verification](docs/gui/Testing_and_Traceability.md) for test evidence and remaining live/security requirements.
+
 ## Prerequisites
 
 - A running MySQL server and an account that can create databases, users, and roles (for example `root`)
