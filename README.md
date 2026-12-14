@@ -328,7 +328,7 @@ during development and fails in release mode.
 business rules and the audit triggers run on every row. It is deterministic (`--seed`, default 437).
 
 ```bash
-./build.sh --rebuild
+./build.sh --rebuild --schema-version 1   # the study compares against the baseline, before migration 002 adds its index
 python3 scripts/generate_data.py --size small      # about 1,200 assignments
 python3 scripts/generate_data.py --size large      # about 50,000 assignments; about 250,000 rows including history
 python3 scripts/scale_study.py                     # needs the large data set
@@ -339,9 +339,9 @@ python3 scripts/scale_study.py                     # needs the large data set
 
 | Study | Result on the large data set (macOS laptop, MySQL 26.7.0, in memory) |
 |---|---|
-| Range filter on `VolunteerShift.CheckInTime`, one week of 50,000 rows | table scan to index range scan, about 50 times faster |
+| Range filter on `VolunteerShift.CheckInTime`, one week of 50,000 rows | table scan to index range scan, about 48 times faster |
 | Same range returning columns, covering index `(CheckInTime, CheckOutTime)` | about 10 times faster than no index, and faster than a plain index |
-| Last page of `VolunteerShiftHistory`, `OFFSET` against a keyset cursor | about 250 times faster, identical rows |
+| Last page of `VolunteerShiftHistory`, `OFFSET` against a keyset cursor | about 230 times faster, identical rows |
 | `v_AuditTrail`, one page of 50 (about 700,000 rows) | about 0.9 s; not optimised, reported as measured |
 | 8 sessions competing for a 100-seat shift (400 attempts) | exactly 100 seats held, the rest refused with `conflict`, no deadlocks |
 | `SaveAssignment` throughput, 1 session against 8 on separate shifts and volunteers | modest scaling (about 1.3 times); cause not isolated |
@@ -385,7 +385,7 @@ run `load`, then `report`, then `pull`. If you rebuild the MySQL database with
 
 Run on a clean, committed tree, on a disposable database. Each `--rebuild` deletes `volunteer_db`.
 
-1. `./build.sh --rebuild`, then `python3 scripts/generate_data.py --size large`, then `python3 scripts/scale_study.py`.
+1. `./build.sh --rebuild --schema-version 1`, then `python3 scripts/generate_data.py --size large`, then `python3 scripts/scale_study.py`. The study must run on version 1: on version 2 the index already exists and the comparison shows nothing.
 2. `./scripts/test_migration.sh`, then `./scripts/verify_live.sh`.
 3. Copy the logs into `docs/evidence/`. The file names must contain `generate_large`, `scale_study`, `migration` and
    `release`, because the traceability matrix finds its evidence by those names.
