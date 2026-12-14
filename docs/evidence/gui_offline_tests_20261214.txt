@@ -1,0 +1,16 @@
+..................................................                       [100%]
+=============================== warnings summary ===============================
+gui/tests/test_app.py: 19 warnings
+  /Users/christianparra/Documents/GitHub/Volunteer-and-Community-Service-Management-System/gui/demo.py:120: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    self.history.insert(0,dict(EntityName=entity,RecordKey=json.dumps(key),VersionId=len(self.history)+1,ChangedAt=datetime.utcnow().isoformat(' '),RequestId='preview-'+str(len(self.history)),SystemActor=user+'@preview',HumanActor=user,Operation='UPDATE',AttributeName=attribute,OldValue=json.dumps(old),NewValue=json.dumps(new)))
+
+gui/tests/test_app.py::test_approval_and_audit_preview
+  /Users/christianparra/Documents/GitHub/Volunteer-and-Community-Service-Management-System/gui/demo.py:162: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    self.db.execute('UPDATE VolunteerShift SET ApprovedBy=?,ApprovedAt=? WHERE VolunteerID=? AND ShiftID=?',(meta['person']['StaffID'],datetime.utcnow().isoformat(' '),v,s));self.db.execute('INSERT INTO VolunteerHours VALUES (?,?,?)',(v,s,hours));self.db.commit()
+
+gui/tests/test_app.py::test_approval_and_audit_preview
+  /Users/christianparra/Documents/GitHub/Volunteer-and-Community-Service-Management-System/gui/demo.py:163: DeprecationWarning: datetime.datetime.utcnow() is deprecated and scheduled for removal in a future version. Use timezone-aware objects to represent datetimes in UTC: datetime.datetime.now(datetime.UTC).
+    self._history('VolunteerShift',dict(VolunteerID=v,ShiftID=s),'ApprovedAt',None,datetime.utcnow().isoformat(' '),credentials['username'])
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+50 passed, 21 warnings in 0.38s

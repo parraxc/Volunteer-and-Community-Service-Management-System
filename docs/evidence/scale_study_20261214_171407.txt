@@ -1,0 +1,60 @@
+scale study 2026-12-14 17:13:49  MySQL 26.7.0
+commit f6374912bd709299f6a2bf2e65be6ce9a737fae1
+rows: Volunteer 3,010, Event 304, Shift 1,211, VolunteerShift 50,605, VolunteerHours 32,774, VolunteerShiftHistory 124,266, VolunteerHoursHistory 32,774
+VolunteerShift has 50,605 rows; the week 2026-06-01 to 2026-06-08 matches 790 of them.
+
+S1  range filter (count)
+SQL: SELECT COUNT(*) FROM VolunteerShift WHERE CheckInTime >= '2026-06-01' AND CheckInTime < '2026-06-08'
+  no index on CheckInTime            median      4.93 ms   min      4.45 ms   (7 runs)
+    plan: -> Aggregate: count(0)  (cost=6234 rows=1)
+              -> Filter: ((volunteershift.CheckInTime >= TIMESTAMP'2026-06-01 00:00:00') and (volunteershift.CheckInTime < TIMESTAMP'2026-06-08 00:00:00'))  (cost=4981 rows=5437)
+                  -> Table scan on VolunteerShift  (cost=4981 rows=48945)
+  index (CheckInTime)                median      0.10 ms   min      0.10 ms   (7 runs)
+    plan: -> Aggregate: count(0)  (cost=341 rows=1)
+              -> Filter: ((volunteershift.CheckInTime >= TIMESTAMP'2026-06-01 00:00:00') and (volunteershift.CheckInTime < TIMESTAMP'2026-06-08 00:00:00'))  (cost=159 rows=790)
+                  -> Covering index range scan on VolunteerShift using zz_ix_checkin over ('2026-06-01 00:00:00' <= CheckInTime < '2026-06-08 00:00:00')  (cost=159 rows=790)
+  -> first vs last variant: 49.3x
+
+S2  covering index (rows returned)
+SQL: SELECT VolunteerID, ShiftID, CheckInTime, CheckOutTime FROM VolunteerShift WHERE CheckInTime >= '2026-06-01' AND CheckInTime < '2026-06-08'
+  no index                           median      6.42 ms   min      5.80 ms   (7 runs)
+    plan: -> Filter: ((volunteershift.CheckInTime >= TIMESTAMP'2026-06-01 00:00:00') and (volunteershift.CheckInTime < TIMESTAMP'2026-06-08 00:00:00'))  (cost=4954 rows=5407)
+              -> Table scan on VolunteerShift  (cost=4954 rows=48675)
+  index (CheckInTime): row lookups   median      0.99 ms   min      0.96 ms   (7 runs)
+    plan: -> Index range scan on VolunteerShift using zz_ix_checkin over ('2026-06-01 00:00:00' <= CheckInTime < '2026-06-08 00:00:00'), with index condition: ((volunteershift.CheckInTime >= TIMESTAMP'2026-06-01 00:00:00') and (volunteershi
+  covering (CheckInTime, CheckOutTime) median      0.69 ms   min      0.66 ms   (7 runs)
+    plan: -> Filter: ((volunteershift.CheckInTime >= TIMESTAMP'2026-06-01 00:00:00') and (volunteershift.CheckInTime < TIMESTAMP'2026-06-08 00:00:00'))  (cost=159 rows=790)
+              -> Covering index range scan on VolunteerShift using zz_ix_checkin_out over ('2026-06-01 00:00:00' <= CheckInTime < '2026-06-08 00:00:00')  (cost=159 rows=790)
+  -> first vs last variant: 9.3x
+  (indexes dropped again; add the useful ones to the v2 migration)
+
+S3  keyset pagination on VolunteerShiftHistory (124,266 rows): the last page of 50
+  both return the same rows: yes (50 rows)
+  first page                         median      0.09 ms   min      0.07 ms   (7 runs)
+    plan: -> Limit: 50 row(s)  (cost=0.00211 rows=50)
+              -> Index scan on VolunteerShiftHistory using PRIMARY (reverse)  (cost=0.00211 rows=50)
+  last page, OFFSET                  median     18.31 ms   min     17.44 ms   (7 runs)
+    plan: -> Limit/Offset: 50/124216 row(s)  (cost=12427 rows=50)
+              -> Index scan on VolunteerShiftHistory using PRIMARY (reverse)  (cost=12427 rows=124266)
+  last page, keyset                  median      0.10 ms   min      0.07 ms   (7 runs)
+    plan: -> Limit: 50 row(s)  (cost=10.3 rows=50)
+              -> Filter: (volunteershifthistory.AuditVersionId < 51)  (cost=10.3 rows=50)
+                  -> Index range scan on VolunteerShiftHistory using PRIMARY over (AuditVersionId < 51) (reverse)  (cost=10.3 rows=50)
+  -> OFFSET vs keyset on the last page: 188.7x
+
+S4  the audit view as the manager (observation; v_AuditTrail unions 62 per-column selects)
+  v_AuditTrail has 671,720 rows
+  first page of 50                   median    894.31 ms   min    890.74 ms   (2 runs)
+  page 400 (OFFSET 19950)            median    928.44 ms   min    923.85 ms   (2 runs)
+
+C1  capacity race: 8 sessions x 50 volunteers each (distinct), one shift with 100 seats
+  attempts 400, seats held afterwards 100 (capacity 100) -> OK, never over capacity
+  rejected by class: 45200/1644 x300
+  deadlock / lock-wait / retry errors seen: 0
+
+C2  throughput: 300 SaveAssignment calls per session, separate shifts, separate volunteers
+  (each call locks the volunteer row and the shift row, so sessions must not share volunteers)
+  1 session : 300 calls in 0.23s = 1,307 calls/s
+  8 sessions: 2400 calls in 1.48s = 1,625 calls/s  (1.2x one session)
+  errors: none
+  (the test events 'ZZ Concurrency Test n' and their assignments stay in the database, and in the audit history)

@@ -1,0 +1,23 @@
+size large  seed 437  today 2026-12-14
+elapsed 40s
+
+rows per table
+  Volunteer                   3,010
+  Event                         304
+  Shift                       1,211
+  VolunteerSkill              3,490
+  VolunteerShift             50,605
+  VolunteerHours             32,774
+  VolunteerHistory            3,010
+  ShiftHistory                1,211
+  VolunteerShiftHistory     124,266
+  VolunteerHoursHistory      32,774
+  AuditRejectedAttempt            0
+assignments per quarter (by shift start)
+  2026-Q1                    12,177
+  2026-Q2                    12,858
+  2026-Q3                    12,521
+  2026-Q4                    13,049
+assignments by status
+  Completed                  40,887
+  Scheduled                   9,718
