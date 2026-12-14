@@ -1,6 +1,6 @@
 # Volunteer Operations GUI
 
-A local browser interface for the latest `main`/v2.0 database. It uses a Python Flask application service, the existing MySQL ODS and procedures, and the existing separate DuckDB reporting database. It does not require Node or a frontend build.
+A local browser interface for the `v2.0.1` release database. It uses a Python Flask application service, the existing MySQL ODS and procedures, and the existing separate DuckDB reporting database. It does not require Node or a frontend build.
 
 ## Try the interface immediately
 
@@ -17,7 +17,7 @@ Open <http://127.0.0.1:5050>. Click **Manager**, **Coordinator**, or **Staff**. 
 
 ## Connect the actual project database
 
-1. Use an existing database built from current `main` (schema version 2). For a new database, follow the root README's build instructions first. Do not rebuild an existing database just to install this GUI.
+1. Use a database built from the `v2.0.1` release (schema version 2). For a new database, follow the root README's build instructions first. Do not rebuild an existing database just to install this GUI.
 2. Put `mysql` on PATH. Keep the administrator's option file outside Git, with file permissions `600`, as described in the root README. Then run:
 
    ```bash
@@ -32,7 +32,7 @@ Open <http://127.0.0.1:5050>. Click **Manager**, **Coordinator**, or **Staff**. 
    bash gui/install.sh
    ```
 
-   The additive installer creates two metadata tables and two guarded procedures, adds their grants, and regenerates temporal-history triggers/views without deleting existing history. MySQL DDL commits individually: if installation fails, fix the reported issue and rerun it during a maintenance window. It never drops the database or resets sample data. Re-run it after a fresh core build; the original release manifest intentionally remains unchanged. GUI SQL is an extension to that release, not part of its old verification evidence.
+   The additive installer creates two metadata tables and two guarded procedures, adds their grants, and regenerates temporal-history triggers/views without deleting existing history. MySQL DDL commits individually: if installation fails, fix the reported issue and rerun it during a maintenance window. It never drops the database or resets sample data. Re-run it after a fresh core build; the original release manifest intentionally remains unchanged. The GUI SQL is installed by this script and is deliberately not listed in `manifest.txt`, so the core build and its hash check stay unchanged. It adds `GuiEntity`, `GuiField` and their history objects, which are not drawn in the core ER diagram: the ER diagram and `scripts/verify_live.sh` describe and verify the core database as built, before the extension is installed. Run the verification first, then install the GUI.
 3. Start the real adapter:
 
    ```bash
@@ -59,7 +59,7 @@ The maintenance screens do not delete records. Retire reference codes using `IsA
 
 ## Demo walkthrough
 
-1. Sign in as Manager. Pick an event date in **Daily dashboard**. Click an events, shifts, assignments, pending approval, approved hours or background-clearance metric to open its filtered grid.
+1. Sign in as Manager. Pick an event date in **Daily dashboard**. It is a single-day view: it counts only shifts that start on the chosen date, so it shows 0 on a day with nothing scheduled. With the large data set, 2026-12-12 and 2026-06-06 have data. Click an events, shifts, assignments, pending approval, approved hours or background-clearance metric to open its filtered grid.
 2. On Volunteers, change page size and click Next/Previous. Search by name/email. The service requests one page, with a maximum of 100 rows; it never sends the whole table to the browser. Existing data-generation instructions in the root README provide a larger real ODS fixture when needed.
 3. Sign in as Coordinator. Create a volunteer and verify their background check. Use **Assignments → Assign volunteer**, choose a volunteer/shift, and save. Only metadata-defined workflow transitions are offered. Record check-in/check-out; the database remains the final authority for capacity, overlap, status and approval rules.
 4. Approve a completed assignment for an owned event. Approval writes through `ApproveHours`; it does not let the browser set approval fields or hours directly. Try the same operation for another coordinator's event to demonstrate rejection using real MySQL.
@@ -69,7 +69,7 @@ The maintenance screens do not delete records. Retire reference codes using `IsA
 
 ## Warehouse and reporting
 
-Install the DuckDB CLI and initialize the existing pipeline once from Terminal:
+Install the DuckDB command-line tool (2.0.1 or newer) and initialize the existing pipeline once from Terminal. The Python `duckdb` package used by the app (`gui/requirements.txt` pins `duckdb>=2.0.1,<3`) must have the same major version as the command-line tool, because DuckDB's file format changes between major versions. A mismatch makes the reporting pages fail with an `IOException` about the database file version. Upgrade the package with `python -m pip install -U "duckdb>=2.0.1"`.
 
 ```bash
 bash warehouse/warehouse.sh build
@@ -86,7 +86,7 @@ export GUI_ALLOW_WAREHOUSE_LOAD=1
 python -m gui.app --port 5050
 ```
 
-Click **Load ODS changes + refresh reports** after changing operational records. The server runs `warehouse.sh load`, then `warehouse.sh report`, as a background job. It never offers a build/rebuild/drop action. The screen shows the reporting timestamp and load watermark. Loads use the approval watermark with its existing overlap plus a comparison sweep for changed attendance, status and event/date mapping. Repeated loads upsert the same assignment key. No scheduler is needed for a manual intraday demonstration; repeat the command through your scheduler if automatic refresh is required.
+Click **Load ODS changes + refresh reports** after changing operational records. The server runs `warehouse.sh load`, then `warehouse.sh report`, as a background job. It never offers a build/rebuild/drop action. The screen shows the reporting timestamp and load watermark. Loads use the approval watermark with its existing overlap plus a comparison sweep for changed attendance, status and event/date mapping. Repeated loads upsert the same assignment key. The `rows_loaded` figure in the log counts the rows processed in that run, not the size of the warehouse: the first load after a large import processes every new assignment, while later runs re-read the recently approved rows that fall inside the five-minute overlap window, so the figure stays high until a newer approval moves the watermark. Repeating a load leaves the warehouse unchanged, and `scripts/verify_live.sh` checks that (FR-25). No scheduler is needed for a manual intraday demonstration; repeat the command through your scheduler if automatic refresh is required.
 
 `GUI_REPORTING_DB` and `GUI_WAREHOUSE_DB` can select other files for read-only viewing. Web-triggered loading requires the default repository paths, which the existing shell pipeline uses. Coordinate external load jobs with the web app; the in-process lock cannot serialize an unrelated CLI process.
 
@@ -107,7 +107,7 @@ After installation, run the read-only live smoke check (password is prompted):
 python -m gui.check_live --username YOUR_STAFF_LOGIN
 ```
 
-Run the live acceptance checklist in [Testing and traceability](../docs/gui/Testing_and_Traceability.md) before presenting. New MySQL procedures and privileges have not been executed on a live server in this workspace: the saved administrator login was denied, and an isolated server initialization crashed. No successful MySQL integration pass is claimed.
+Run the live acceptance checklist in [Testing and traceability](../docs/gui/Testing_and_Traceability.md) before presenting. The extension has been installed and exercised against a live MySQL 26.7.0 server built from this release. The installer completed, and `gui.check_live` passed all 22 read checks as a manager. Write paths were tried end to end with real accounts: a manager's event save succeeded; a business-rule violation (a coordinator who is not an Event Coordinator, and an event-date change after shifts exist) was refused and recorded in `AuditRejectedAttempt` under the person's own login; a staff login was refused by MySQL itself (`EXECUTE command denied` on `GuiSaveRecord`); and a coordinator approved a completed assignment for an owned event with the **Approve hours** button. The offline suite reports 50 passed. These GUI checks were run by hand. The repeatable `scripts/verify_live.sh` run covers the warehouse load behavior (FR-25).
 
 ## Security and scope inherited from main
 

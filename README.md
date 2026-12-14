@@ -18,15 +18,26 @@ MySQL (ODS)  --load-->  warehouse.duckdb  --report-->  reporting.duckdb  --pull-
 
 ## Browser GUI
 
-The functional browser interface and Python application service are in [gui/README.md](gui/README.md). It includes a synthetic preview, additive installation on current main, metadata-driven forms, dashboard drill-down, paged grids, attendance/approval, audit history and DuckDB reporting. See [GUI requirements and verification](docs/gui/Testing_and_Traceability.md) for test evidence and remaining live/security requirements.
+The browser interface is in [gui/](gui/README.md). It is an extension to the core release: `bash gui/install.sh` adds two metadata tables (`GuiEntity`, `GuiField`), two guarded procedures (`GuiSession`, `GuiSaveRecord`), their grants and regenerated history objects to a database built by `./build.sh`. It is deliberately not listed in `manifest.txt`, so the core build and its hash check are unchanged, and the two extension tables are not drawn in the core ER diagram. Install it after the core verification: `./scripts/verify_live.sh` and `./build.sh --rebuild` recreate the database without it, so rerun the installer after any rebuild (and rebuild the warehouse).
+
+```bash
+python3 -m venv .venv && source .venv/bin/activate     # the GUI needs Python 3.10 or newer
+python -m pip install -r gui/requirements.txt
+export BUILD_CNF="$HOME/.volunteer_build.cnf"
+bash gui/install.sh
+export GUI_ALLOW_WAREHOUSE_LOAD=1                       # optional: enables the manager's warehouse refresh button
+python -m gui.app --port 5050
+```
+
+Every person signs in with their own MySQL account, whose name must match `StaffMember.DbUsername`; there is no shared application account, and each change is recorded under that person's login. The dashboard is a single-day view (choose a date that has data). The `duckdb` command-line tool and the Python `duckdb` package must have the same major version (2.x), or the warehouse pages fail with an `IOException`. See [GUI requirements and verification](docs/gui/Testing_and_Traceability.md) for test evidence and remaining live/security requirements.
 
 ## Prerequisites
 
 - A running MySQL server and an account that can create databases, users, and roles (for example `root`)
 - The `mysql` command-line client on your PATH (macOS: `export PATH="$PATH:/usr/local/mysql/bin"`)
 - bash and git
-- Python 3.9 or newer (generates the audit history tables during the build)
-- DuckDB, only for the warehouse (macOS: `brew install duckdb`)
+- Python 3.9 or newer (generates the audit history tables during the build); the browser GUI needs Python 3.10 or newer
+- DuckDB, only for the warehouse and the GUI's reporting pages (macOS: `brew install duckdb`). Use version 2.0.1 or newer, and keep the GUI's Python `duckdb` package on the same major version
 
 ## Quick start
 
@@ -413,6 +424,7 @@ Rehearse the whole list first on a release-candidate tag (for example `v2.0-rc1`
 | `audit/` | Audit infrastructure, history generator, generated history SQL, audit read access |
 | `tests/audit/` | Offline tests for the history generator |
 | `warehouse/` | DuckDB warehouse and reporting scripts |
+| `gui/` | Browser interface (Flask); installed by `gui/install.sh`, see `gui/README.md` |
 | `scripts/` | Generators and helpers called by the build, plus `verify_live.sh`, `migrate.sh`, `test_migration.sh`, `generate_data.py`, `scale_study.py`, `trace_check.py` |
 | `migrations/` | Numbered schema migrations (version 2 and later) |
 | `docs/` | `Functional_Requirements.md`, `Technical_Design_Document.md`, `Test_Plan.md`, `traceability.csv` |
@@ -444,6 +456,7 @@ Two files are produced by the build and must not be edited by hand:
 | `check ... returned rows` | The grants and the data disagree. The rows printed say which |
 | `python3: command not found` or a Python version error | Install Python 3.9 or newer |
 | `duckdb not found` | `brew install duckdb` |
+| The GUI warehouse page fails with an `IOException` about the database file version | The Python `duckdb` package is older than the command-line tool: `python -m pip install -U "duckdb>=2.0.1"` |
 | `warehouse.duckdb already exists` | Use `./warehouse/warehouse.sh build --rebuild` |
 | `no warehouse yet: run build first` | Run `./warehouse/warehouse.sh build` before `load` or `report` |
 | `no reporting database yet: run report first` | Run `./warehouse/warehouse.sh report` before `pull` |
