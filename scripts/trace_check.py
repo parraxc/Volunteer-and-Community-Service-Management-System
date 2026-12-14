@@ -144,7 +144,7 @@ def main():
         problems.append('duplicate IDs in the matrix')
     frd = a.frd
     if not frd:
-        for cand in ('Functional Requirements.md', 'docs/Functional Requirements.md'):
+        for cand in ('Functional Requirements.md', 'docs/Functional Requirements.md', 'Functional_Requirements.md', 'docs/Functional_Requirements.md'):
             if (ROOT / cand).exists():
                 frd = str(ROOT / cand)
                 break

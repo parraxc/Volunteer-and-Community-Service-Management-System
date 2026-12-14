@@ -112,6 +112,10 @@ Excluded: public registration, the web or mobile client, automatic background-ch
 
 ![ODS ER diagram](er/ods.png)
 
+**Data warehouse**
+
+![Warehouse ER diagram](er/warehouse.png)
+
 
 The two ER diagrams are generated, not drawn by hand (edited for better visualization), and checked against the schema on every verification run:
 
@@ -413,9 +417,3 @@ How the system is verified, with the commands, the six test levels, the entry an
 
 `docs/traceability.csv` links each requirement (FR-01 to FR-25, NFR-01 to NFR-07, RQ-01 to RQ-16) to its design decision, the database objects or files that implement it, the tests that verify it, and release evidence where needed. `scripts/trace_check.py` checks the matrix at the end of every verification run: each object must exist in the live schema, each test must appear as `PASS` in the same run's log, and the requirement IDs must equal those in the FRD. For a release, the same check runs against the release log and the tag, and its report is saved in `docs/evidence/`. The design decisions in section 6 are the ones the matrix cites.
 
-## 18. Revision History
-
-| Version | Date | Change |
-|---|---|---|
-| 1.5 | 2026-10-22 | Nine tables; single JSON `AuditLog`; fixed status list; `make_build_all.sh`; planned tests T01 to T24 with no results |
-| 2.0 | 2026-12-13 | Per-table generated history and rejected-request journal; workflow, roles and reference lists as data; error taxonomy; manifest-driven `build.sh` with consistency gate; release tags and schema versions with migrations; scale and concurrency studies; DuckDB warehouse; generated ER diagrams and data dictionary; traceability matrix with automatic check; executed test results replace the planned test list |

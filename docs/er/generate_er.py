@@ -271,7 +271,7 @@ def read_drawio(path: str):
             entities[obj.get("entity")] = cols
             g = obj.find("mxCell/mxGeometry")
             if g is not None and g.get("x") is not None:
-                pos[obj.get("entity")] = (float(g.get("x")), float(g.get("y")))
+                pos[obj.get("entity")] = (float(g.get("x") or 0), float(g.get("y") or 0))
         elif obj.get("relation") == "fk":
             rels.add((obj.get("child").lower(), obj.get("parent").lower(), obj.get("fkcols").lower(),
                       obj.get("mandatory")))

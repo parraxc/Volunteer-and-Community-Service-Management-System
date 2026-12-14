@@ -1,7 +1,7 @@
 # Volunteer and Community Service Management System
 
-CS 437 database project by Christian Parra and Prabhas Penumatsa. The documents are in [Functional Requirements](docs/Functional_Requirements.md)((what it must do), [Technical Design](docs/Technical_Design_Document.md)
-(how it is built), `Test Plan.md`, and `traceability.csv` (each requirement linked to its
+CS 437 database project by Christian Parra and Prabhas Penumatsa. The documents are in [Functional Requirements](docs/Functional_Requirements.md) (what it must do), [Technical Design](docs/Technical_Design_Document.md)
+(how it is built), and `traceability.csv` (each requirement linked to its
 design, objects, tests and evidence).
 
 A MySQL database for managing nonprofit volunteers, skills, background checks,
@@ -392,7 +392,7 @@ Run on a clean, committed tree, on a disposable database. Each `--rebuild` delet
 4. Commit, then cut the tag: `git tag -a <tag> -m "<message>"`. Only `docs/` may change after this point.
 5. `./build.sh --tag <tag> --rebuild` (from a clean clone, if possible) writes `logs/release_<tag>_<time>.log`.
 6. `python3 scripts/trace_check.py --log docs/evidence/<release log> --tag <tag> --release --out docs/evidence/trace_report_<tag>.md`
-7. Fill in the results section of `docs/Test Plan.md`, commit under `docs/`, and `git push origin <tag>`.
+7. Fill in the results section of `docs/Test_Plan.md`, commit under `docs/`, and `git push origin <tag>`.
 
 Rehearse the whole list first on a release-candidate tag (for example `v2.0-rc1`).
 
@@ -411,7 +411,7 @@ Rehearse the whole list first on a release-candidate tag (for example `v2.0-rc1`
 | `warehouse/` | DuckDB warehouse and reporting scripts |
 | `scripts/` | Generators and helpers called by the build, plus `verify_live.sh`, `migrate.sh`, `test_migration.sh`, `generate_data.py`, `scale_study.py`, `trace_check.py` |
 | `migrations/` | Numbered schema migrations (version 2 and later) |
-| `docs/` | `Functional Requirements.md`, `Technical Design Document.md`, `Test Plan.md`, `traceability.csv` |
+| `docs/` | `Functional_Requirements.md`, `Technical_Design_Document.md`, `Test_Plan.md`, `traceability.csv` |
 | `docs/er/` | ER diagrams for the MySQL database (`ods.*`) and the warehouse (`warehouse.*`), their generators, the keys tables and the generated `data_dictionary.md` |
 | `docs/evidence/` | Logs of the tagged release run (verification, migration test, data generation, scale study) and the traceability report |
 | `logs/` | Build and warehouse logs (not committed) |
