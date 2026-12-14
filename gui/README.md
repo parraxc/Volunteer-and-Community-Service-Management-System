@@ -1,6 +1,6 @@
 # Volunteer Operations GUI
 
-A local browser interface for the `v2.0.1` release database. It uses a Python Flask application service, the existing MySQL ODS and procedures, and the existing separate DuckDB reporting database. It does not require Node or a frontend build.
+A local browser interface for the `v2.1` release database. It uses a Python Flask application service, the existing MySQL ODS and procedures, and the existing separate DuckDB reporting database. It does not require Node or a frontend build.
 
 ## Try the interface immediately
 
@@ -17,7 +17,7 @@ Open <http://127.0.0.1:5050>. Click **Manager**, **Coordinator**, or **Staff**. 
 
 ## Connect the actual project database
 
-1. Use a database built from the `v2.0.1` release (schema version 2). For a new database, follow the root README's build instructions first. Do not rebuild an existing database just to install this GUI.
+1. Use a database built from the `v2.1` release (schema version 2). For a new database, follow the root README's build instructions first. Do not rebuild an existing database just to install this GUI.
 2. Put `mysql` on PATH. Keep the administrator's option file outside Git, with file permissions `600`, as described in the root README. Then run:
 
    ```bash
