@@ -1,0 +1,259 @@
+RELEASE BUILD
+tag:       v2.1 (annotated)
+commit:    e6982f05c30f960e068b521753993e2c2d4dc631
+HEAD:      a4d728bb8bbf2804251a55b52738288fcdc70b12 (not the tag; this run ignores your working tree and builds the tag)
+checkout:  clean worktree of the tag (removed afterwards)
+
+== build (the tag's own build.sh and manifest)
+17:27:04  build started 2026-12-14 17:27:04 -0500
+17:27:04  commit:   e6982f05c30f960e068b521753993e2c2d4dc631
+17:27:04  tag:      v2.1
+17:27:04  worktree: clean
+17:27:04  manifest: 719390eb36ec50c4fb2231095acf3c655b3a4fd7da6a5974d1671b01fbd30aa9
+17:27:04  mode:     --rebuild
+17:27:04  verifying 25 manifest entries
+17:27:04  all hashes match
+17:27:04  server:   MySQL 26.7.0
+17:27:04  database volunteer_db exists: dropping it because --rebuild was given
+17:27:04  created database volunteer_db
+17:27:04  [1/25] sql    volunteer_DB/00_setup/account.sql
+17:27:04  [2/25] sql    volunteer_DB/01_tables/01_tables.sql
+17:27:04  [3/25] sql    volunteer_DB/01_tables/02_reference_data.sql
+17:27:04  [4/25] sql    volunteer_DB/01_tables/03_views.sql
+17:27:04  [5/25] sql    volunteer_DB/01_tables/04_schema_version.sql
+17:27:04  [6/25] sql    audit/00_infrastructure.sql
+17:27:04  [7/25] input  audit/generate_history.py (hash verified; not executed)
+17:27:04  [8/25] gen    audit/generate_history.sh
+17:27:04  [9/25] sql    audit/history.generated.sql  (generated, sha256 183a8b45469225835b8b80a6a07c4a948fb9d74673e29a9f7eddd61f3473ce67)
+17:27:04  [10/25] sql    volunteer_DB/02_routines/01_save_assigment_procedure.sql
+17:27:04  [11/25] sql    volunteer_DB/02_routines/02_apporve_hours_procedures.sql
+17:27:04  [12/25] sql    volunteer_DB/02_routines/03_indicator_function.sql
+17:27:05  [13/25] sql    volunteer_DB/03_triggers/01_event_triggers.sql
+17:27:05  [14/25] sql    volunteer_DB/03_triggers/02_shift_triggers.sql
+17:27:05  [15/25] sql    volunteer_DB/03_triggers/03_volunteershift_triggers.sql
+17:27:05  [16/25] sql    volunteer_DB/03_triggers/04_volunteerhours_triggers.sql
+17:27:05  [17/25] sql    volunteer_DB/03_triggers/05_staffmember_triggers.sql
+17:27:05  [18/25] sql    volunteer_DB/03_triggers/06_indicator_triggers.sql
+17:27:05  [19/25] sql    volunteer_DB/04_seed/01_sample_data.sql
+17:27:05  [20/25] sql    volunteer_DB/07_security/01_definer_roles.sql
+17:27:05  [21/25] sql    audit/02_read_access.sql
+17:27:05  [22/25] gen    scripts/generate_roles.sh
+17:27:05  [23/25] sql    volunteer_DB/07_security/02_roles.generated.sql  (generated, sha256 0f73be9b025f647289698396d1227347b7414859d437b318507aa8eb89410a9f)
+17:27:05  [24/25] migrate migrations/002_scale_indexes.sql  (schema version 2)
+17:27:05  [25/25] check  scripts/check_consistency.sql  (no rows)
+17:27:05  schema version: 2
+17:27:05  BUILD OK (25 steps)
+17:27:05  log file: /var/folders/96/3vh0vrlj6s326shl5jj51_jh0000gn/T/volunteer_release.0cUs3C/src/logs/build_20261214_172704.log
+
+== verify (the tag's own scripts/verify_live.sh)
+verify_live started 2026-12-14 17:27:05 -0500
+commit:   e6982f05c30f960e068b521753993e2c2d4dc631
+worktree: clean
+mode:     build=0 schema-tests=0
+server:   26.7.0
+
+== logins
+PASS  login mgr_test
+PASS  login coord_test1
+PASS  login staff_test
+
+== structure: history exists for every table
+PASS  a history table for every audited base table
+PASS  5 audit triggers per table
+PASS  coverage ASSET: audited records = rows
+PASS  coverage AssignmentStatus: audited records = rows
+PASS  coverage AssignmentTransition: audited records = rows
+PASS  coverage Event: audited records = rows
+PASS  coverage Indicator: audited records = rows
+PASS  coverage IndicatorBinding: audited records = rows
+PASS  coverage IndicatorValue: audited records = rows
+PASS  coverage Role: audited records = rows
+PASS  coverage RoleEntitlement: audited records = rows
+PASS  coverage Shift: audited records = rows
+PASS  coverage Skill: audited records = rows
+PASS  coverage StaffMember: audited records = rows
+PASS  coverage Volunteer: audited records = rows
+PASS  coverage VolunteerHours: audited records = rows
+PASS  coverage VolunteerShift: audited records = rows
+PASS  coverage VolunteerSkill: audited records = rows
+
+== T1 success path: a change is captured
+PASS  T1 one update adds exactly one history row
+PASS  T1 audit trail shows the new value
+
+== T2 rollback removes the change and its history together
+PASS  T2 history row inside transaction / after rollback / name unchanged
+
+== T4a history rows cannot be changed (even by the admin account)
+PASS  T4a UPDATE on a history row refused
+PASS  T4a DELETE on a history row refused
+
+== procedure errors (what the caller receives)
+PASS  E1 unknown volunteer -> not_found 45300
+PASS  E2 unknown shift -> not_found 45300
+PASS  E3 unknown status -> invalid 45100
+PASS  setup: manager completes assignment 1/9
+PASS  E4 backward transition -> conflict 45200
+PASS  E5 approving a Scheduled assignment -> conflict 45200
+PASS  setup: manager completes assignment 2/9
+PASS  E6 coordinator of another event -> forbidden 45400
+
+== rejection journal
+PASS  every refused procedure call was journaled (E1-E6)
+PASS  journal names the acting person for a forbidden call
+PASS  T4b journal UPDATE refused
+PASS  T4b journal DELETE refused
+
+== late failure and unexpected error
+PASS  T-late failure after rows changed -> critical 45900
+PASS  T-late approval columns rolled back
+PASS  T-late no partial history rows (shift/hours)
+PASS  T-late the rejection survived the rollback
+PASS  E7 unexpected error -> caller gets critical 45900
+PASS  E7 caller message carries the original errno
+PASS  E7 journal keeps the original diagnostics
+PASS  control: approval succeeds once the fault is removed
+PASS  control: approval wrote its history rows
+
+== permissions
+PASS  P1 manager reads v_AuditTrail
+PASS  P2 manager reads the rejection journal
+PASS  P3 manager cannot read history tables directly
+PASS  P4 manager cannot call the journal helper
+PASS  P5 coordinator cannot read the audit trail
+PASS  P6 coordinator cannot read the journal
+PASS  P7 staff cannot read the audit trail
+PASS  P8 staff cannot read the journal
+
+== ER diagram matches the schema
+PASS  ER diagram matches the live schema
+
+== schema version (Principle 8)
+PASS  SchemaVersion is at the latest version in the manifest
+PASS  every SchemaVersion row has a checksum
+PASS  every routine carries a schema_version stamp (unstamped listed)
+PASS  migration 2 index ix_vs_checkin_out exists
+
+== acceptance tests (volunteer_DB/06_tests/run_tests.py)
+PASS  FR-01..07 fixture entities and M:N skill memberships
+PASS  BR-05 invalid event coordinator rejected
+PASS  BR-06 invalid staff role rejected
+PASS  BR-07 capacity and chronological constraints
+PASS  BR-08 shift outside event date rejected
+PASS  BR-03 missing parent event rejected
+PASS  hours require exact assignment
+PASS  BR-26 duplicate login rejected
+PASS  BR-39 shift role must be an active reference value
+PASS  BR-40 reference value cannot be deleted
+PASS  FR-09 unverified volunteer rejected
+PASS  BR-43 nonexistent volunteer rejected
+PASS  BR-43 nonexistent shift rejected
+PASS  FR-22 rejected request is journaled and class is not_found 45300
+PASS  BR-34 new attendance rejected
+PASS  FR-05 assignment succeeds through procedure
+PASS  FR-08 duplicate assignment rejected
+PASS  FR-11 full shift rejected
+PASS  FR-10 overlap rejected
+PASS  FR-10 back-to-back accepted
+PASS  BR-34 new non-Scheduled assignment rejected
+PASS  BR-20 cancel scheduled assignment
+PASS  FR-11 cancellation frees capacity
+PASS  BR-20 reactivation on full shift rejected
+PASS  BR-20 cancel replacement
+PASS  BR-20 reactivation with free capacity succeeds
+PASS  FR-09 verify volunteer then assign
+PASS  BR-17 early check-in rejected
+PASS  BR-17 check-in at end rejected
+PASS  FR-17 check-in derives In-Progress
+PASS  BR-18 reversed checkout rejected
+PASS  BR-17 next-day checkout rejected
+PASS  FR-17 checkout derives Completed
+PASS  BR-20 completed assignment cannot cancel
+PASS  BR-16 completed requires times
+PASS  FR-17 contradictory status rejected
+PASS  FR-17 both times derive Completed
+PASS  FR-14 wrong coordinator cannot approve
+PASS  FR-12 incomplete assignment cannot approve
+PASS  FR-13 approve 3.00 hours
+PASS  BR-22 duplicate approval rejected
+PASS  BR-24 approved attendance immutable
+PASS  approval metadata is set after approval
+PASS  BR-28 approver comes from actual account
+PASS  BR-19 assignment DELETE blocked by trigger
+PASS  BR-36 hours UPDATE blocked by trigger
+PASS  BR-36 hours DELETE blocked by trigger
+PASS  BR-30 history UPDATE blocked by trigger
+PASS  BR-30 history DELETE blocked by trigger
+PASS  FR-19 event date immutable with shifts
+PASS  FR-19 shift capacity immutable with assignments
+PASS  FR-19 coordinator role protected
+PASS  FR-19 empty shift edits allowed
+PASS  FR-20 transition table drives permitted status changes
+PASS  BR-21 coordinator may assign on any event
+PASS  BR-21 manager may assign on any event
+PASS  FR-12 manager may approve hours on any event
+PASS  BR-42 lock timeout is reported as retry 40001
+PASS  BR-44 early check-out returns a warning not an error
+PASS  BR-44 a shift that becomes full returns a warning
+PASS  FR-21 decoded views are readable by every role
+PASS  FR-15 staff can read volunteer data
+PASS  FR-15 denied staff write
+PASS  FR-15 denied coordinator event write
+PASS  FR-15 denied direct assignment write
+PASS  FR-15 denied direct hours insert
+PASS  FR-15 denied staff audit read
+PASS  FR-15 denied coordinator journal read
+PASS  FR-15 denied staff approved-hours read
+PASS  FR-15 denied coordinator audit read
+PASS  FR-15 denied staff delete
+PASS  FR-16 mapped actor and audit before/after images
+PASS  transaction rollback removes data and history together
+PASS  BR-20 No-Show is final
+PASS  BR-22 rounded-zero approval rolled back
+PASS  failed approval leaves no hours or metadata
+PASS  RQ-01 directory includes all fixture volunteers
+PASS  RQ-02 roster filters cancelled rows
+PASS  RQ-03 empty and full capacities
+PASS  RQ-04 pending excludes approved hours
+PASS  RQ-05 inclusive date range and zero-hour volunteers
+PASS  RQ-06 distinct volunteer across two shifts
+PASS  RQ-07 skill search handles M:N
+PASS  RQ-08 only unverified volunteers
+PASS  RQ-09 attendance retains No-Show and Cancelled
+PASS  RQ-10 manager audit filtering and ordering
+PASS  RQ-10 coordinator cannot execute audit report
+PASS  FR-18 two sessions contend for final capacity slot
+PASS  FR-18 two sessions contend for overlapping assignments
+PASS  FR-18 simultaneous approval creates one hours record
+PASS  killed transaction rolls back data and history
+PASS  final global integrity invariants
+== warehouse ==
+PASS  warehouse builds from the operational database
+PASS  warehouse dim_volunteer matches the operational database
+PASS  warehouse dim_event matches the operational database
+PASS  warehouse dim_shift matches the operational database
+PASS  warehouse fact_assignment matches the operational database
+PASS  warehouse fact_assignment_approved matches the operational database
+PASS  reporting database builds from the warehouse
+PASS  Power BI pull queries run
+PASS  FR-25 incremental load runs
+PASS  FR-25 repeat incremental load leaves the warehouse unchanged
+PASS  FR-25 approval is recorded for the test assignment
+PASS  FR-25 incremental load carries an approval into the warehouse
+== credentials ==
+PASS  no credential files tracked
+PASS  no literal passwords tracked
+
+PASS  warehouse ER diagram matches the schema file
+== traceability ==
+PASS  traceability matrix is complete and consistent
+RESULT: 168 passed, 0 failed
+log:    logs/verify_20261214_172705.log
+
+== release evidence
+tag:        v2.1
+commit:     e6982f05c30f960e068b521753993e2c2d4dc631
+logs:       build_20261214_172704.log verify_20261214_172705.log warehouse_build_20261214_172716.log warehouse_load_20261214_172716.log warehouse_pull_20261214_172716.log warehouse_report_20261214_172716.log warehouse_sql_20261214_172716.log warehouse_sql_20261214_172717.log
+verify:     168 passed, 0 failed
+checkout:   clean
+STATUS:     RELEASE OK
