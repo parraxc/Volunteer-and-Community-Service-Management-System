@@ -1,0 +1,194 @@
+GUI metadata snapshot
+taken: 2026-12-18 14:15 UTC   code commit: 52d2bbc
+
+== 1. Screens (GuiEntity)
++----------------+------------------+-------------------------------------------------------+--------------+-------------+-------------+
+| EntityName     | Label            | Description                                           | DisplayOrder | AllowCreate | AllowUpdate |
++----------------+------------------+-------------------------------------------------------+--------------+-------------+-------------+
+| Volunteer      | Volunteers       | Contact details and background clearance              |           10 |           1 |           1 |
+| Event          | Events           | Events and their assigned coordinators                |           20 |           1 |           1 |
+| Shift          | Shifts           | Scheduled work, capacity, and event roles             |           30 |           1 |           1 |
+| VolunteerShift | Assignments      | Scheduling, attendance, and approval                  |           40 |           0 |           0 |
+| VolunteerHours | Approved hours   | Finalized service hours                               |           50 |           0 |           0 |
+| Skill          | Skills           | Reusable volunteer skill definitions                  |           60 |           1 |           1 |
+| VolunteerSkill | Volunteer skills | Skills held by individual volunteers                  |           70 |           1 |           0 |
+| StaffMember    | Staff            | Staff records mapped to existing database logins      |           80 |           1 |           1 |
+| IndicatorValue | Reference values | Add or retire codes without changing application code |           90 |           1 |           1 |
++----------------+------------------+-------------------------------------------------------+--------------+-------------+-------------+
+== 2. Form fields: required, type, key, writable (GuiField)
++----------------+----------------------+---------------------------+----------------+------------+-------+-------------+------------+-----------+-------------------+--------------+--------------+----------+
+| EntityName     | FieldName            | Label                     | InputType      | IsRequired | IsKey | IsGenerated | IsWritable | MaxLength | DomainName        | LookupEntity | DisplayOrder | MinValue |
++----------------+----------------------+---------------------------+----------------+------------+-------+-------------+------------+-----------+-------------------+--------------+--------------+----------+
+| Event          | EventID              | Event                     | number         |          1 |     1 |           1 |          1 |      NULL | NULL              | Event        |            1 |     NULL |
+| Event          | EventName            | EventName                 | text           |          1 |     0 |           0 |          1 |       150 | NULL              | NULL         |            2 |     NULL |
+| Event          | EventDate            | EventDate                 | date           |          1 |     0 |           0 |          1 |      NULL | NULL              | NULL         |            3 |     NULL |
+| Event          | CoordinatorID        | Event coordinator         | number         |          1 |     0 |           0 |          1 |      NULL | NULL              | StaffMember  |            4 |     NULL |
+| IndicatorValue | IndicatorName        | Reference list            | text           |          1 |     1 |           0 |          1 |        40 | NULL              | NULL         |            1 |     NULL |
+| IndicatorValue | ValueCode            | Code                      | text           |          1 |     1 |           0 |          1 |        40 | NULL              | NULL         |            2 |     NULL |
+| IndicatorValue | Description          | Description               | text           |          1 |     0 |           0 |          1 |       100 | NULL              | NULL         |            3 |     NULL |
+| IndicatorValue | DisplayOrder         | Display order             | number         |          1 |     0 |           0 |          1 |      NULL | NULL              | NULL         |            4 |     NULL |
+| IndicatorValue | IsActive             | Active                    | checkbox       |          1 |     0 |           0 |          1 |      NULL | NULL              | NULL         |            5 |     NULL |
+| Shift          | ShiftID              | Shift                     | number         |          1 |     1 |           1 |          1 |      NULL | NULL              | Shift        |            1 |     NULL |
+| Shift          | EventID              | Event                     | number         |          1 |     0 |           0 |          1 |      NULL | NULL              | Event        |            2 |     NULL |
+| Shift          | ShiftRole            | ShiftRole                 | text           |          1 |     0 |           0 |          1 |       100 | SHIFT_ROLE        | NULL         |            3 |     NULL |
+| Shift          | Capacity             | Capacity                  | number         |          1 |     0 |           0 |          1 |      NULL | NULL              | NULL         |            4 |     1.00 |
+| Shift          | StartDateTime        | Starts at                 | datetime-local |          1 |     0 |           0 |          1 |      NULL | NULL              | NULL         |            5 |     NULL |
+| Shift          | EndDateTime          | Ends at                   | datetime-local |          1 |     0 |           0 |          1 |      NULL | NULL              | NULL         |            6 |     NULL |
+| Skill          | SkillCode            | SkillCode                 | number         |          1 |     1 |           1 |          1 |      NULL | SKILL             | NULL         |            1 |     NULL |
+| Skill          | SkillName            | SkillName                 | text           |          1 |     0 |           0 |          1 |        50 | NULL              | NULL         |            2 |     NULL |
+| Skill          | SkillDescription     | SkillDescription          | text           |          1 |     0 |           0 |          1 |       100 | NULL              | NULL         |            3 |     NULL |
+| StaffMember    | StaffID              | StaffID                   | number         |          1 |     1 |           1 |          1 |      NULL | NULL              | NULL         |            1 |     NULL |
+| StaffMember    | StaffName            | StaffName                 | text           |          1 |     0 |           0 |          1 |       100 | NULL              | NULL         |            2 |     NULL |
+| StaffMember    | StaffRole            | Staff role                | text           |          1 |     0 |           0 |          1 |        20 | STAFF_ROLE        | NULL         |            3 |     NULL |
+| StaffMember    | DbUsername           | Database login            | text           |          1 |     0 |           0 |          1 |        32 | NULL              | NULL         |            4 |     NULL |
+| Volunteer      | VolunteerID          | Volunteer                 | number         |          1 |     1 |           1 |          1 |      NULL | NULL              | Volunteer    |            1 |     NULL |
+| Volunteer      | VolunteerName        | Full name                 | text           |          1 |     0 |           0 |          1 |       100 | NULL              | NULL         |            2 |     NULL |
+| Volunteer      | VolunteerPhoneNumber | Phone number              | text           |          1 |     0 |           0 |          1 |        25 | NULL              | NULL         |            3 |     NULL |
+| Volunteer      | VolunteerEmail       | Email address             | email          |          1 |     0 |           0 |          1 |       100 | NULL              | NULL         |            4 |     NULL |
+| Volunteer      | BackgroundCheck      | Background check verified | checkbox       |          1 |     0 |           0 |          1 |      NULL | NULL              | NULL         |            5 |     NULL |
+| VolunteerHours | VolunteerID          | Volunteer                 | number         |          1 |     1 |           0 |          1 |      NULL | NULL              | Volunteer    |            1 |     NULL |
+| VolunteerHours | ShiftID              | Shift                     | number         |          1 |     1 |           0 |          1 |      NULL | NULL              | Shift        |            2 |     NULL |
+| VolunteerHours | HoursWorked          | HoursWorked               | number         |          1 |     0 |           0 |          0 |      NULL | NULL              | NULL         |            3 |     NULL |
+| VolunteerShift | VolunteerID          | Volunteer                 | number         |          1 |     1 |           0 |          1 |      NULL | NULL              | Volunteer    |            1 |     NULL |
+| VolunteerShift | ShiftID              | Shift                     | number         |          1 |     1 |           0 |          1 |      NULL | NULL              | Shift        |            2 |     NULL |
+| VolunteerShift | StatusName           | Status                    | text           |          1 |     0 |           0 |          1 |        40 | ASSIGNMENT_STATUS | NULL         |            3 |     NULL |
+| VolunteerShift | CheckInTime          | Check-in time             | datetime-local |          0 |     0 |           0 |          1 |      NULL | NULL              | NULL         |            4 |     NULL |
+| VolunteerShift | CheckOutTime         | Check-out time            | datetime-local |          0 |     0 |           0 |          1 |      NULL | NULL              | NULL         |            5 |     NULL |
+| VolunteerShift | ApprovedBy           | ApprovedBy                | number         |          0 |     0 |           0 |          0 |      NULL | NULL              | NULL         |            6 |     NULL |
+| VolunteerShift | ApprovedAt           | ApprovedAt                | datetime-local |          0 |     0 |           0 |          0 |      NULL | NULL              | NULL         |            7 |     NULL |
+| VolunteerSkill | VolunteerID          | Volunteer                 | number         |          1 |     1 |           0 |          1 |      NULL | NULL              | Volunteer    |            1 |     NULL |
+| VolunteerSkill | SkillCode            | SkillCode                 | number         |          1 |     1 |           0 |          1 |      NULL | SKILL             | NULL         |            2 |     NULL |
++----------------+----------------------+---------------------------+----------------+------------+-------+-------------+------------+-----------+-------------------+--------------+--------------+----------+
+== 3. Combo boxes: which column uses which reference list, and the list values
++-----------+------------+---------------+
+| TableName | ColumnName | IndicatorName |
++-----------+------------+---------------+
+| Shift     | ShiftRole  | SHIFT_ROLE    |
++-----------+------------+---------------+
++-------------------+-------------------+--------------------+----------+
+| IndicatorName     | ValueCode         | Description        | IsActive |
++-------------------+-------------------+--------------------+----------+
+| ASSIGNMENT_STATUS | Cancelled         | Cancelled          |        1 |
+| ASSIGNMENT_STATUS | Completed         | Completed          |        1 |
+| ASSIGNMENT_STATUS | In-Progress       | In-Progress        |        1 |
+| ASSIGNMENT_STATUS | No-Show           | No-Show            |        1 |
+| ASSIGNMENT_STATUS | Scheduled         | Scheduled          |        1 |
+| SHIFT_ROLE        | DRIVER            | Delivery Driver    |        1 |
+| SHIFT_ROLE        | SORTING           | Food Sorting       |        1 |
+| SHIFT_ROLE        | COOKING           | Cooking            |        1 |
+| SHIFT_ROLE        | CLEANUP           | Clean-Up           |        1 |
+| SHIFT_ROLE        | GREETER           | Greeter            |        1 |
+| SHIFT_ROLE        | COSTUME           | Costume Characters |        1 |
+| SHIFT_ROLE        | GIVEAWAY          | Giveaways          |        1 |
+| SHIFT_ROLE        | FLOATER           | Floaters           |        1 |
+| SHIFT_ROLE        | PARKING           | Parking Helper     |        1 |
+| SKILL             | 1                 | First Aid          |        1 |
+| SKILL             | 2                 | Spanish            |        1 |
+| SKILL             | 3                 | Driving            |        1 |
+| SKILL             | 4                 | Cooking            |        1 |
+| SKILL             | 5                 | Gardening          |        1 |
+| SKILL             | 910001            | Fixture Skill A    |        1 |
+| SKILL             | 910002            | Fixture Skill B    |        1 |
+| STAFF_ROLE        | Event Coordinator | Event Coordinator  |        1 |
+| STAFF_ROLE        | Manager           | Manager            |        1 |
+| STAFF_ROLE        | Staff Member      | Staff Member       |        1 |
++-------------------+-------------------+--------------------+----------+
+== 4. Entitlements (RoleEntitlement)
++-------------------+----------------------+------------+------------+
+| StaffRole         | AssetName            | Permission | Scope      |
++-------------------+----------------------+------------+------------+
+| Event Coordinator | ApproveHours         | EXECUTE    | OWN_EVENTS |
+| Event Coordinator | AssignmentStatus     | SELECT     | ALL        |
+| Event Coordinator | Event                | SELECT     | ALL        |
+| Event Coordinator | GuiSaveRecord        | EXECUTE    | ALL        |
+| Event Coordinator | GuiSession           | EXECUTE    | ALL        |
+| Event Coordinator | Indicator            | SELECT     | ALL        |
+| Event Coordinator | IndicatorBinding     | SELECT     | ALL        |
+| Event Coordinator | IndicatorValue       | SELECT     | ALL        |
+| Event Coordinator | SaveAssignment       | EXECUTE    | ALL        |
+| Event Coordinator | Shift                | SELECT     | ALL        |
+| Event Coordinator | Shift                | INSERT     | ALL        |
+| Event Coordinator | Shift                | UPDATE     | ALL        |
+| Event Coordinator | Skill                | SELECT     | ALL        |
+| Event Coordinator | Skill                | INSERT     | ALL        |
+| Event Coordinator | Skill                | UPDATE     | ALL        |
+| Event Coordinator | v_IndicatorValues    | SELECT     | ALL        |
+| Event Coordinator | v_ShiftDecoded       | SELECT     | ALL        |
+| Event Coordinator | Volunteer            | SELECT     | ALL        |
+| Event Coordinator | Volunteer            | INSERT     | ALL        |
+| Event Coordinator | Volunteer            | UPDATE     | ALL        |
+| Event Coordinator | VolunteerHours       | SELECT     | ALL        |
+| Event Coordinator | VolunteerShift       | SELECT     | ALL        |
+| Event Coordinator | VolunteerSkill       | SELECT     | ALL        |
+| Event Coordinator | VolunteerSkill       | INSERT     | ALL        |
+| Event Coordinator | VolunteerSkill       | UPDATE     | ALL        |
+| Manager           | ApproveHours         | EXECUTE    | ALL        |
+| Manager           | AssignmentStatus     | SELECT     | ALL        |
+| Manager           | AuditRejectedAttempt | SELECT     | ALL        |
+| Manager           | Event                | SELECT     | ALL        |
+| Manager           | Event                | INSERT     | ALL        |
+| Manager           | Event                | UPDATE     | ALL        |
+| Manager           | GuiSaveRecord        | EXECUTE    | ALL        |
+| Manager           | GuiSession           | EXECUTE    | ALL        |
+| Manager           | Indicator            | SELECT     | ALL        |
+| Manager           | IndicatorBinding     | SELECT     | ALL        |
+| Manager           | IndicatorValue       | SELECT     | ALL        |
+| Manager           | IndicatorValue       | INSERT     | ALL        |
+| Manager           | IndicatorValue       | UPDATE     | ALL        |
+| Manager           | SaveAssignment       | EXECUTE    | ALL        |
+| Manager           | Shift                | SELECT     | ALL        |
+| Manager           | Skill                | SELECT     | ALL        |
+| Manager           | StaffMember          | SELECT     | ALL        |
+| Manager           | StaffMember          | INSERT     | ALL        |
+| Manager           | StaffMember          | UPDATE     | ALL        |
+| Manager           | v_AuditTrail         | SELECT     | ALL        |
+| Manager           | v_IndicatorValues    | SELECT     | ALL        |
+| Manager           | v_ShiftDecoded       | SELECT     | ALL        |
+| Manager           | Volunteer            | SELECT     | ALL        |
+| Manager           | VolunteerHours       | SELECT     | ALL        |
+| Manager           | VolunteerShift       | SELECT     | ALL        |
+| Manager           | VolunteerSkill       | SELECT     | ALL        |
+| Staff Member      | AssignmentStatus     | SELECT     | ALL        |
+| Staff Member      | Event                | SELECT     | ALL        |
+| Staff Member      | GuiSession           | EXECUTE    | ALL        |
+| Staff Member      | Indicator            | SELECT     | ALL        |
+| Staff Member      | IndicatorBinding     | SELECT     | ALL        |
+| Staff Member      | IndicatorValue       | SELECT     | ALL        |
+| Staff Member      | Shift                | SELECT     | ALL        |
+| Staff Member      | Skill                | SELECT     | ALL        |
+| Staff Member      | v_IndicatorValues    | SELECT     | ALL        |
+| Staff Member      | v_ShiftDecoded       | SELECT     | ALL        |
+| Staff Member      | Volunteer            | SELECT     | ALL        |
+| Staff Member      | VolunteerShift       | SELECT     | ALL        |
+| Staff Member      | VolunteerSkill       | SELECT     | ALL        |
++-------------------+----------------------+------------+------------+
+== 5. Workflow (AssignmentStatus, AssignmentTransition)
++-------------+----------+-----------+----------------+-----------------+-------------------+------------+
+| StatusName  | HoldSeat | IsInitial | ExpectsCheckIn | ExpectsCheckOut | RequiresFullShift | SetByEvent |
++-------------+----------+-----------+----------------+-----------------+-------------------+------------+
+| Cancelled   |        0 |         0 |              0 |               0 |                 0 | NULL       |
+| Completed   |        1 |         0 |              1 |               1 |                 0 | CHECK_OUT  |
+| In-Progress |        1 |         0 |              1 |               0 |                 0 | CHECK_IN   |
+| No-Show     |        1 |         0 |              0 |               0 |                 0 | NULL       |
+| Scheduled   |        1 |         1 |              0 |               0 |                 0 | NULL       |
++-------------+----------+-----------+----------------+-----------------+-------------------+------------+
++-------------+-------------+-------------------+
+| FromStatus  | ToStatus    | StaffRole         |
++-------------+-------------+-------------------+
+| Cancelled   | Scheduled   | Event Coordinator |
+| Cancelled   | Scheduled   | Manager           |
+| Completed   | Completed   | Event Coordinator |
+| Completed   | Completed   | Manager           |
+| In-Progress | Completed   | Event Coordinator |
+| In-Progress | Completed   | Manager           |
+| In-Progress | In-Progress | Event Coordinator |
+| In-Progress | In-Progress | Manager           |
+| Scheduled   | Cancelled   | Event Coordinator |
+| Scheduled   | Cancelled   | Manager           |
+| Scheduled   | Completed   | Event Coordinator |
+| Scheduled   | Completed   | Manager           |
+| Scheduled   | In-Progress | Event Coordinator |
+| Scheduled   | In-Progress | Manager           |
+| Scheduled   | No-Show     | Event Coordinator |
+| Scheduled   | No-Show     | Manager           |
++-------------+-------------+-------------------+
